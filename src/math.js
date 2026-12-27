@@ -27,6 +27,20 @@ export function multiplyByNegativeX([a, b, c]) {
   return [c, -a, -b];
 }
 
+// Right-hand-rule rotation about (1,-1,1), from 0 to -120 degrees.
+// The same function drives every displayed animation frame.
+export function rotateGhostPoint(point, progress) {
+  const angle = -(2 * Math.PI / 3) * progress;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const axis = [1 / Math.sqrt(3), -1 / Math.sqrt(3), 1 / Math.sqrt(3)];
+  const [x, y, z] = point;
+  const [u, v, w] = axis;
+  const dot = u * x + v * y + w * z;
+  const cross = [v * z - w * y, w * x - u * z, u * y - v * x];
+  return point.map((value, index) => value * cos + cross[index] * sin + axis[index] * dot * (1 - cos));
+}
+
 // Membership is tested in the infinite lattice B*Z^3. Cramer's rule gives
 // det(B)*m for the candidate integer coordinates m = B^-1*(-x*p).
 export function analyzeLatticeSymmetry(basis, range = 2) {

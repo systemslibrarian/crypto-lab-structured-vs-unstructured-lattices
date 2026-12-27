@@ -11,6 +11,7 @@ import {
   multiplyByNegativeX,
   multiplyByX,
   polynomialProduct,
+  rotateGhostPoint,
 } from './math.js';
 
 let expansionCount = 0;
@@ -58,4 +59,16 @@ assert.deepEqual(
   [[-2, 2, 1], [-1, 0, -2], [0, 0, 0], [1, 0, 2], [2, -2, -1]],
 );
 
-console.log(`PASS: ${expansionCount} expansions; ${productCount} matrix/ring products; determinants 26/26; -x matches ${structuredSymmetry.matches}/125 and ${unstructuredSymmetry.matches}/125 against infinite lattices.`);
+let animatedPositionCount = 0;
+for (const symmetry of [structuredSymmetry, unstructuredSymmetry]) {
+  for (const entry of symmetry.entries) {
+    assert.deepEqual(rotateGhostPoint(entry.point, 0), entry.point);
+    const animatedFinal = rotateGhostPoint(entry.point, 1);
+    const algebraicFinal = multiplyByNegativeX(entry.point);
+    animatedFinal.forEach((value, index) => assert.ok(Math.abs(value - algebraicFinal[index]) < 1e-10));
+    animatedPositionCount += 1;
+  }
+}
+assert.deepEqual(rotateGhostPoint([1, 0, 0], 1).map((value) => Math.round(value)), [0, -1, 0]);
+
+console.log(`PASS: ${expansionCount} expansions; ${productCount} matrix/ring products; determinants 26/26; -x matches ${structuredSymmetry.matches}/125 and ${unstructuredSymmetry.matches}/125; ${animatedPositionCount} animated final positions match -x.`);

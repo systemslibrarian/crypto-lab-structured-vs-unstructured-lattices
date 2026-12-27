@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { mulberry32 } from './math.js';
+import { mulberry32, rotateGhostPoint } from './math.js';
 
 const BACKGROUND = 0x0d1216;
 const DURATION = 8;
 const DISPLAY_SCALE = 0.26;
 const WALK_LABELS = ['+b₁', '+b₂', '+b₃', '−b₁', '−b₂', '−b₃'];
 const LABEL_NAMES = ['b₁', 'b₂', 'b₃'];
+const LABEL_OFFSETS = [[-22, -18], [24, -18], [-52, 36]];
 
 export function walkReadout(time) {
   const local = ((time % DURATION) + DURATION) % DURATION;
@@ -45,7 +46,7 @@ export class LatticeView {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 140);
-    this.defaultCamera = new THREE.Vector3(9.8, 7.2, 11.4);
+    this.defaultCamera = new THREE.Vector3(5.36, 8.7, -2.22);
     this.camera.position.copy(this.defaultCamera);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.target.set(0, 0, 0);
@@ -132,26 +133,27 @@ export class LatticeView {
   addGhostLattice() {
     this.ghostGroup = new THREE.Group();
     this.ghostGroup.visible = false;
-    const geometry = new THREE.SphereGeometry(0.09, 12, 8);
-    const material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.76, depthWrite: false });
+    this.ghostProgress = 0;
+    this.ghostComplete = false;
+    const geometry = new THREE.SphereGeometry(0.085, 12, 8);
+    const material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false });
     this.ghostPoints = new THREE.InstancedMesh(geometry, material, this.symmetry.entries.length);
-    const matrix = new THREE.Matrix4();
-    const quaternion = new THREE.Quaternion();
-    const scale = new THREE.Vector3();
-    const color = new THREE.Color();
+    this.ghostMatrix = new THREE.Matrix4();
+    this.ghostQuaternion = new THREE.Quaternion();
+    this.ghostScale = new THREE.Vector3(1, 1, 1);
+    this.ghostColor = new THREE.Color();
+    this.ghostPoint = new THREE.Vector3();
     this.symmetry.entries.forEach((entry, index) => {
-      const point = new THREE.Vector3(...entry.rotated).multiplyScalar(DISPLAY_SCALE);
-      scale.setScalar(entry.match ? 1.38 : 0.62);
-      matrix.compose(point, quaternion, scale);
-      this.ghostPoints.setMatrixAt(index, matrix);
-      color.set(entry.match ? 0xf3fff8 : 0x53636a);
-      this.ghostPoints.setColorAt(index, color);
+      this.ghostPoint.set(...entry.point).multiplyScalar(DISPLAY_SCALE);
+      this.ghostMatrix.makeTranslation(this.ghostPoint.x, this.ghostPoint.y, this.ghostPoint.z);
+      this.ghostPoints.setMatrixAt(index, this.ghostMatrix);
+      this.ghostPoints.setColorAt(index, this.ghostColor.set(0x91a8aa));
     });
     this.ghostPoints.instanceMatrix.needsUpdate = true;
     this.ghostPoints.instanceColor.needsUpdate = true;
     this.ghostGroup.add(this.ghostPoints);
 
-    const axis = new THREE.Vector3(1, -1, 1).normalize().multiplyScalar(5.2);
+    const axis = new THREE.Vector3(1, -1, 1).normalize().multiplyScalar(4.3);
     const axisGeometry = new THREE.BufferGeometry().setFromPoints([axis.clone().negate(), axis]);
     const axisLine = new THREE.Line(axisGeometry, new THREE.LineDashedMaterial({ color: this.accent, transparent: true, opacity: 0.42, dashSize: 0.14, gapSize: 0.11 }));
     axisLine.computeLineDistances();
@@ -239,6 +241,28 @@ export class LatticeView {
 
   setGhost(visible) {
     this.ghostGroup.visible = visible;
+    if (!visible) {
+      this.ghostProgress = 0;
+      this.ghostComplete = false;
+    }
+    this.needsRender = true;
+  }
+
+  setGhostProgress(progress, complete = false) {
+    this.ghostProgress = progress;
+    this.ghostComplete = complete;
+    this.symmetry.entries.forEach((entry, index) => {
+      const rotated = rotateGhostPoint(entry.point, progress);
+      this.ghostPoint.set(...rotated).multiplyScalar(DISPLAY_SCALE);
+      this.ghostScale.setScalar(complete ? (entry.match ? 1.38 : 0.62) : 1);
+      this.ghostMatrix.compose(this.ghostPoint, this.ghostQuaternion, this.ghostScale);
+      this.ghostPoints.setMatrixAt(index, this.ghostMatrix);
+      this.ghostPoints.setColorAt(index, this.ghostColor.set(
+        complete ? (entry.match ? 0xf3fff8 : 0x53636a) : 0x91a8aa,
+      ));
+    });
+    this.ghostPoints.instanceMatrix.needsUpdate = true;
+    this.ghostPoints.instanceColor.needsUpdate = true;
     this.needsRender = true;
   }
 
@@ -265,7 +289,7 @@ export class LatticeView {
   }
 
   overview() {
-    const fit = this.camera.aspect < 1.3 ? 1.22 : 1;
+    const fit = this.camera.aspect < 1.3 ? 1.02 : 1;
     this.needsRender = true;
     this.camera.position.copy(this.defaultCamera).multiplyScalar(fit);
     this.camera.zoom = 1;
@@ -296,8 +320,8 @@ export class LatticeView {
       this.projected.copy(this.basisLabelPositions[index]).project(this.camera);
       const visible = this.projected.z < 1 && this.projected.z > -1;
       label.style.visibility = visible ? 'visible' : 'hidden';
-      const x = (this.projected.x * 0.5 + 0.5) * width;
-      const y = (-this.projected.y * 0.5 + 0.5) * height;
+      const x = (this.projected.x * 0.5 + 0.5) * width + LABEL_OFFSETS[index][0];
+      const y = (-this.projected.y * 0.5 + 0.5) * height + LABEL_OFFSETS[index][1];
       label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
     });
   }
@@ -327,6 +351,8 @@ export class LatticeView {
       points: this.points.count,
       matches: this.symmetry.matches,
       ghostVisible: this.ghostGroup.visible,
+      ghostProgress: this.ghostProgress,
+      ghostComplete: this.ghostComplete,
     };
   }
 }
