@@ -184,7 +184,9 @@ kbd { padding: 1px 5px; border: 1px solid oklch(0.3 0.01 190 / 0.25); border-rad
 .basis-comparison div:nth-child(2) b { color: var(--amber); }
 .basis-comparison span { overflow-wrap: anywhere; }
 .walk-readout { margin: 12px 0 0; color: var(--cyan); font: 12px var(--font-mono); }
-.scene-readout { margin: 14px 4px -12px; }
+.scene-readout { margin: 14px 4px 0; }
+.selection-status { min-height: 20px; margin: 6px 4px -10px; color: var(--text-subtle); font: 11px/1.6 var(--font-mono); }
+.symmetry-result { padding: 12px; border-left: 2px solid var(--cyan); background: oklch(0.82 0.105 185 / 0.055); }
 .inline-link, #drawer-content a { color: var(--cyan); text-underline-offset: 3px; }
 .inline-link:hover, #drawer-content a:hover { color: var(--paper-100); }
 
