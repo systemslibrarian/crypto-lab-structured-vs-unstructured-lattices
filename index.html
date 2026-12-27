@@ -14,9 +14,9 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand-row">
-        <a class="brand" href="#top" aria-label="Lattice Atlas home">
+        <a class="brand" href="https://crypto-lab.systemslibrarian.dev" aria-label="Crypto Lab home">
           <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-          <span>LATTICE ATLAS</span>
+          <span>CRYPTO LAB</span>
         </a>
         <a class="source-link" href="#sources">Primary sources <i data-lucide="arrow-down-right" aria-hidden="true"></i></a>
       </div>
@@ -33,7 +33,7 @@
     </header>
 
     <main>
-      <p class="thesis"><span class="thesis-mark" aria-hidden="true">=</span><strong>Both are lattices.</strong> The difference is the additional algebraic relationships built into the structured construction.</p>
+      <p class="thesis"><span class="thesis-mark" aria-hidden="true">=</span><span><strong>Both are lattices.</strong> The structured example has an extra symmetry: it is closed under multiplication by x. Turn a ghost copy to see it.</span></p>
 
       <nav class="stepper" aria-label="Lesson steps">
         <button class="step-tab is-active" type="button" data-step="1" aria-current="step">
@@ -46,7 +46,7 @@
           <span class="step-number">03</span><span class="step-tab-copy"><strong>Where does structure appear?</strong><small>Polynomial relationships</small></span>
         </button>
         <button class="step-tab" type="button" data-step="4">
-          <span class="step-number">04</span><span class="step-tab-copy"><strong>Why use this organization?</strong><small>Representation tradeoffs</small></span>
+          <span class="step-number">04</span><span class="step-tab-copy"><strong>Why choose unstructured?</strong><small>Security and size tradeoffs</small></span>
         </button>
       </nav>
 
@@ -75,7 +75,7 @@
               <span class="axis-key">i, j, k ∈ ℤ</span>
               <p class="orbit-hint"><i data-lucide="move-3d" aria-hidden="true"></i>Drag to orbit · Scroll to zoom</p>
             </div>
-            <footer class="model-footer"><span><i class="legend-dot" aria-hidden="true"></i>Lattice points</span><span><i class="legend-line" aria-hidden="true"></i>Visual guides</span><span class="model-footer-right">Same teaching basis</span></footer>
+            <footer class="model-footer"><span><i class="legend-dot" aria-hidden="true"></i>Original points</span><span><i class="legend-ghost" aria-hidden="true"></i>Bright ghosts match</span><span class="model-footer-right symmetry-count" data-symmetry-count>−x ghost: computing…</span></footer>
           </article>
 
           <article class="model-card model-amber">
@@ -93,7 +93,7 @@
               <span class="axis-key">i, j, k ∈ ℤ</span>
               <p class="orbit-hint"><i data-lucide="move-3d" aria-hidden="true"></i>Drag to orbit · Scroll to zoom</p>
             </div>
-            <footer class="model-footer"><span><i class="legend-dot" aria-hidden="true"></i>Lattice points</span><span><i class="legend-line" aria-hidden="true"></i>Visual guides</span><span class="model-footer-right">Same teaching basis</span></footer>
+            <footer class="model-footer"><span><i class="legend-dot" aria-hidden="true"></i>Original points</span><span><i class="legend-ghost" aria-hidden="true"></i>Bright ghosts match</span><span class="model-footer-right symmetry-count" data-symmetry-count>−x ghost: computing…</span></footer>
           </article>
         </div>
 
@@ -101,12 +101,15 @@
           <div class="display-controls">
             <button class="button toggle-button" id="basis-button" type="button" aria-pressed="true"><i data-lucide="move-up-right" aria-hidden="true"></i><span>Hide basis vectors</span></button>
             <button class="button toggle-button" id="arithmetic-button" type="button" aria-pressed="false"><i data-lucide="calculator" aria-hidden="true"></i><span>Show arithmetic</span></button>
+            <button class="button toggle-button" id="symmetry-button" type="button" aria-pressed="false"><i data-lucide="rotate-ccw" aria-hidden="true"></i><span>Turn 120°</span></button>
             <button class="button toggle-button" id="new-example-button" type="button"><i data-lucide="refresh-cw" aria-hidden="true"></i><span>New example</span></button>
           </div>
           <button class="button play-button" id="play-button" type="button" aria-pressed="true"><i data-lucide="pause" aria-hidden="true"></i><span>Pause explanation</span></button>
         </div>
         <p class="dimension-note"><i data-lucide="info" aria-hidden="true"></i>Small-dimensional teaching models. Real cryptographic constructions use much higher dimensions.</p>
       </section>
+
+      <p class="walk-readout scene-readout" id="walk-readout" data-walk-readout>Whole-number step 1/6 · +b₁</p>
 
       <section class="lesson-layout" id="lesson" aria-live="polite">
         <article class="lesson-copy">
@@ -138,12 +141,13 @@
         <div><p class="overline">VERIFY AT THE SOURCE</p><h2 id="sources-title">Primary sources</h2><p>The explanations distinguish the teaching models from real cryptographic parameters.</p></div>
         <div class="source-cards">
           <a href="https://csrc.nist.gov/pubs/fips/203/final" target="_blank" rel="noreferrer"><span>NIST · FIPS 203</span><strong>Module-Lattice-Based Key-Encapsulation Mechanism Standard</strong><i data-lucide="external-link" aria-hidden="true"></i></a>
-          <a href="https://frodokem.org/" target="_blank" rel="noreferrer"><span>FrodoKEM project</span><strong>Specification and plain-LWE construction</strong><i data-lucide="external-link" aria-hidden="true"></i></a>
+          <a href="https://frodokem.org/files/FrodoKEM-ISO-20230314.pdf" target="_blank" rel="noreferrer"><span>FrodoKEM · Annex A, Table A.5</span><strong>Specification, parameters, and byte sizes</strong><i data-lucide="external-link" aria-hidden="true"></i></a>
+          <a href="https://systemslibrarian.github.io/crypto-lab-structure-lens/" target="_blank" rel="noreferrer"><span>Next Crypto Lab</span><strong>Continue with Structure Lens</strong><i data-lucide="external-link" aria-hidden="true"></i></a>
         </div>
       </section>
     </main>
 
-    <footer class="site-footer"><span>LATTICE ATLAS · LEARNING MODELS</span><span>Drag · Inspect · Understand</span></footer>
+    <footer class="site-footer"><a href="https://crypto-lab.systemslibrarian.dev">CRYPTO LAB · LEARNING MODELS</a><span>Drag · Inspect · Understand</span></footer>
   </div>
 
   <div class="drawer-backdrop" id="drawer-backdrop" hidden>

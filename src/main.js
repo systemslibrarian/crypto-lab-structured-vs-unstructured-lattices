@@ -5,7 +5,8 @@ import {
 } from 'lucide';
 import { LatticeView, walkReadout } from './scene.js';
 import {
-  coefficientLabel, expandPolynomial, generateExamples, multiplyByX, polyToString,
+  analyzeLatticeSymmetry, coefficientLabel, expandPolynomial, generateExamples,
+  LATTICE_BASES, multiplyByX, polyToString,
 } from './math.js';
 
 const DURATION = 8;
@@ -18,17 +19,17 @@ const refreshIcons = () => createIcons({ icons, attrs: { 'stroke-width': 1.7 } }
 
 const lessons = [
   {
-    kicker: 'STEP 1 · GEOMETRY',
-    title: 'A lattice is a set of whole-number destinations.',
-    body: '<p>Choose three <strong>basis vectors</strong>. Start at the origin, then take any whole number of steps along each. Every destination is a lattice point.</p><p>Both teaching models use the <strong>same geometry</strong>. “Unstructured” does not mean random or messy; it means we are not imposing the extra ring/module relationships shown in Step 3.</p><p class="walk-readout" data-walk-readout>Whole-number step 1/6 · +b₁</p>',
-    try: 'Drag either model and watch the cameras move together. The glowing walker follows six whole-number basis steps and returns to the origin. Lines are only visual guides; the points are the lattice.',
-    arithmeticTitle: 'Whole-number combinations',
-    arithmeticTag: 'LINKED TO THE MODEL',
+    kicker: 'STEP 1 · GEOMETRY + SYMMETRY',
+    title: 'Both are lattices. One has an extra symmetry.',
+    body: '<p>Each panel uses its own three <strong>basis vectors</strong> and every integer combination of them. Both determinants equal <strong>26</strong>, so the two infinite lattices have equal point density; both are drawn at the same scale.</p><p>The structured basis is <strong>a, x·a, x²·a</strong> for a = 3 + x. A 120° ghost turn applies −x: (a,b,c) → (c,−a,−b). Every structured ghost point lands on its lattice; only five unstructured ghost points do.</p><p><strong>Toy ring:</strong> x³ + 1 makes the symmetry drawable in 3D, and it factors. ML-KEM uses x²⁵⁶ + 1. Step 3 is a separate arithmetic toy using x⁴ + 1.</p>',
+    try: 'Choose “Turn 120°.” Bright ghost points land on the original infinite lattice; dim points do not. The counts test integer membership in that infinite lattice, not just the 125 drawn destinations.',
+    arithmeticTitle: 'Two bases · one extra symmetry',
+    arithmeticTag: 'det B = 26 · EQUAL DENSITY',
   },
   {
     kicker: 'STEP 2 · PLAIN LWE',
     title: 'A general scalar matrix has no imposed shift pattern.',
-    body: '<p>In plain LWE, the public matrix <strong>A</strong> contains scalar coefficients. In this small example, entries are sampled independently: no polynomial shift relationship is imposed between them.</p><p><strong>The geometry and public-matrix arithmetic are different views.</strong> The matrix here is not the basis used to draw the 3D lattice.</p>',
+    body: '<p>In plain LWE, the public matrix <strong>A</strong> contains scalar coefficients. In this small example, entries are sampled independently: no polynomial shift relationship is imposed between them.</p><p><strong>This public matrix is not either drawn lattice basis.</strong> It teaches the arithmetic setting of FrodoKEM; the 3D bases in Step 1 teach geometric lattice membership and symmetry.</p>',
     try: 'Select any entry to inspect its row, column, and value. Choose “New example” to sample the matrix again without changing the mathematical rules.',
     arithmeticTitle: 'General public matrix A',
     arithmeticTag: 'PUBLIC MATRIX · NOT A LATTICE BASIS',
@@ -36,37 +37,37 @@ const lessons = [
   {
     kicker: 'STEP 3 · MODULE-LWE',
     title: 'One polynomial becomes a related pattern of scalars.',
-    body: '<p>In Module-LWE, matrix entries are <strong>polynomials</strong>. A module organizes those polynomials into blocks. Expand any block to see the scalar matrix for multiplication by that polynomial.</p><p>Because <strong>x⁴ = −1</strong> in this toy ring, multiplying by x shifts coefficients and wraps the last one around with a sign change.</p>',
+    body: '<p>In Module-LWE, matrix entries are <strong>polynomials</strong>. A module organizes those polynomials into blocks. Expand any block to see the scalar matrix for multiplication by that polynomial.</p><p>This separate arithmetic toy uses <strong>ℤ₁₇[x]/(x⁴ + 1)</strong>. Because x⁴ = −1, multiplying by x shifts coefficients and wraps the last one around with a sign change. The 3D toy in Step 1 instead uses x³ + 1; ML-KEM itself uses x²⁵⁶ + 1.</p>',
     try: 'Expand one of the four polynomial entries. Then select a₀, a₁, a₂, or a₃ to highlight every scalar position derived from it. Matching labels make the pattern readable without color.',
     arithmeticTitle: 'Polynomial blocks → scalar action',
     arithmeticTag: 'TOY RING · x⁴ + 1 · MOD 17',
   },
   {
-    kicker: 'STEP 4 · TRADEOFFS',
-    title: 'Organization changes how arithmetic is represented.',
-    body: '<p>Polynomial relationships support <strong>compact block representations and efficient structured arithmetic</strong>. General scalar matrices keep a more direct, organization-free representation.</p><p>This is a descriptive comparison, not a ranking. Actual security, sizes, and speed depend on complete parameter sets and implementations.</p>',
-    try: 'Compare the two rows of arithmetic. Notice the separate seed note: compact generation of a public matrix is not the same thing as the algebraic structure demonstrated in Step 3.',
-    arithmeticTitle: 'Same family, different organization',
-    arithmeticTag: 'DESCRIPTIVE · NO PERFORMANCE RANKING',
+    kicker: 'STEP 4 · WHY CHOOSE UNSTRUCTURED?',
+    title: 'Give up efficiency to avoid relying on extra structure.',
+    body: '<p>Structure buys <strong>smaller keys and faster arithmetic</strong>. FrodoKEM gives that up to avoid relying on the extra ring/module structure, using a conservative plain-LWE assumption instead.</p><p><strong>This does not imply ML-KEM is broken.</strong> ML-KEM is a NIST standard. The choice is between different efficiency and security-assumption tradeoffs. <a class="inline-link" href="https://systemslibrarian.github.io/crypto-lab-structure-lens/" target="_blank" rel="noreferrer">Continue with Structure Lens</a>.</p>',
+    try: 'Compare the real byte sizes below. These named parameter sets are unlike the tiny teaching examples: ML-KEM-768 is much smaller on the wire, while FrodoKEM-976 avoids relying on polynomial module structure.',
+    arithmeticTitle: 'Real parameter sets · sizes in bytes',
+    arithmeticTag: 'FIPS 203 TABLE 3 · FRODOKEM TABLE A.5',
   },
 ];
 
 const drawerLessons = [
   {
-    title: 'Lattices and bases',
-    html: '<p>A basis is a set of independent directions. A lattice contains every destination reached by adding integer multiples of those directions.</p><p class="drawer-equation">L = { i·b₁ + j·b₂ + k·b₃ | i, j, k ∈ ℤ }</p><h3>Reading the animation</h3><p>The walker follows the closed combination <code>b₁ + b₂ + b₃ − b₁ − b₂ − b₃ = 0</code>. The bright trail points are destinations along the way.</p><h3>Why only three dimensions?</h3><p>Three dimensions can be drawn and rotated on a screen. Cryptographic lattices have far higher dimension, so these models teach the generating rule rather than the real geometry.</p>',
+    title: 'Lattices, bases, and the −x symmetry',
+    html: '<p>For a basis matrix B whose columns are b₁, b₂, b₃, the infinite lattice is <code>L = B·ℤ³</code>. The two displayed bases are different, but both have determinant 26, so their fundamental cells have equal volume and their points have equal density.</p><p class="drawer-equation">Structured B = [ (3,1,0)  (0,3,1)  (−1,0,3) ]</p><p class="drawer-equation">Unstructured B = [ (3,−1,−1)  (0,3,−1)  (2,0,2) ]</p><h3>Why −x is enough</h3><p>In ℤ[x]/(x³+1), −x maps coefficients by <code>(a,b,c) → (c,−a,−b)</code>. Every lattice is unchanged by negation: if p is present, −p is present. Therefore closure under −x is equivalent to closure under x.</p><p>For each drawn coefficient triple in −2..2, the app computes B⁻¹(−x·Bn) with integer determinants. A ghost matches only when all three resulting coordinates are integers. It never tests membership merely by looking for another drawn point.</p><h3>A deliberately drawable toy</h3><p>x³+1 = (x+1)(x²−x+1), so this ring has extra factors. That is acceptable for a geometric teaching toy, not a cryptographic recommendation. ML-KEM uses x²⁵⁶+1. The walker follows <code>b₁+b₂+b₃−b₁−b₂−b₃=0</code>.</p>',
   },
   {
     title: 'Plain LWE arithmetic',
-    html: '<p>A typical LWE relation uses a public scalar matrix <code>A</code>, a secret vector <code>s</code>, and a small error vector <code>e</code>:</p><p class="drawer-equation">b = A·s + e (mod q)</p><p>The displayed 4 × 4 matrix is only a public-matrix example. <strong>It is not the lattice basis</strong> and does not encode the 3D point positions.</p><h3>What “unstructured” means here</h3><p>No polynomial multiplication or coefficient-shift relationship is imposed on A. This matches the generic, algebraically unstructured setting used by FrodoKEM.</p><h3>Seeds are a separate idea</h3><p>FrodoKEM can generate its large public matrix from a compact seed using AES or SHAKE. That compression does not add the polynomial relationships explored in Step 3.</p>',
+    html: '<p>A typical LWE relation uses a public scalar matrix <code>A</code>, a secret vector <code>s</code>, and a small error vector <code>e</code>:</p><p class="drawer-equation">b = A·s + e (mod q)</p><p>The displayed 4 × 4 matrix is only a public-matrix example. <strong>It is not either lattice basis</strong> and does not encode the 3D point positions.</p><h3>What “unstructured” means here</h3><p>No polynomial multiplication or coefficient-shift relationship is imposed on A. This matches the generic, algebraically unstructured setting used by FrodoKEM.</p><h3>Seeds are a separate idea</h3><p>FrodoKEM can generate its large public matrix from a compact seed using AES or SHAKE. That compression does not add the polynomial relationships explored in Step 3.</p>',
   },
   {
-    title: 'The toy polynomial ring',
-    html: '<p>Coefficients live in <code>ℤ₁₇</code>, and polynomials are reduced modulo <code>x⁴ + 1</code>:</p><p class="drawer-equation">R₁₇ = ℤ₁₇[x] / (x⁴ + 1)</p><p>Whenever x⁴ appears, replace it with −1. Therefore:</p><p class="drawer-equation">x·(a₀, a₁, a₂, a₃) = (−a₃, a₀, a₁, a₂)</p><p>For an input coefficient vector b, the expanded matrix M satisfies <code>M·b = a·b</code> in this ring. Rows are output coefficients; columns correspond to b₀ through b₃.</p><h3>From rings to modules</h3><p>A module-LWE matrix has polynomial entries rather than plain scalars. Several polynomial blocks form the module organization.</p><p><strong>These are not ML-KEM’s parameters.</strong> The example only isolates the coefficient relationship. The moving labels represent algebra, not a physical rotation of the lattice.</p>',
+    title: 'The separate Step 3 polynomial ring',
+    html: '<p>Coefficients live in <code>ℤ₁₇</code>, and polynomials are reduced modulo <code>x⁴ + 1</code>:</p><p class="drawer-equation">R₁₇ = ℤ₁₇[x] / (x⁴ + 1)</p><p>Whenever x⁴ appears, replace it with −1. Therefore:</p><p class="drawer-equation">x·(a₀, a₁, a₂, a₃) = (−a₃, a₀, a₁, a₂)</p><p>For an input coefficient vector b, the expanded matrix M satisfies <code>M·b = a·b</code> in this ring. Rows are output coefficients; columns correspond to b₀ through b₃.</p><h3>Three different polynomial moduli, three distinct roles</h3><p>Step 1 uses x³+1 so a symmetry can be drawn in 3D. This panel uses x⁴+1 for a four-coefficient arithmetic example. ML-KEM uses x²⁵⁶+1 with 256 coefficients modulo 3329.</p><p>A module-LWE matrix has polynomial entries rather than plain scalars. The moving labels represent algebra, not a physical rotation of the lattice.</p>',
   },
   {
-    title: 'Representation and computation',
-    html: '<p>When entries are polynomials, multiplication can reuse the ring’s structure instead of treating every expanded scalar as unrelated. Module blocks add another level of organization.</p><h3>Do not overread the picture</h3><p>A tidy-looking 3D point cloud is not what “structured” means. The difference lives in algebraic relationships among coefficients and operations.</p><h3>Seeds versus algebra</h3><p>Both approaches can generate public matrices from compact seeds. ML-KEM’s seed-based matrix generation and FrodoKEM’s AES/SHAKE generation are representation mechanisms; the polynomial relationships demonstrated here are an additional algebraic property.</p><h3>No universal winner</h3><p>Meaningful numerical comparisons must name exact parameter sets, implementations, platforms, and sources. This explainer intentionally makes no key-size or performance benchmark claim.</p>',
+    title: 'Efficiency versus reliance on structure',
+    html: '<p>Polynomial module structure supports compact representations and fast structured arithmetic. FrodoKEM deliberately forgoes those advantages so its security need not rely on that extra structure.</p><h3>ML-KEM is not presented as broken</h3><p>ML-KEM is standardized by NIST and is presently believed to be secure. Choosing FrodoKEM is a conservative assumption tradeoff, paid for with much larger public keys and ciphertexts and slower general-matrix arithmetic.</p><h3>Exact byte sizes</h3><p><a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf" target="_blank" rel="noreferrer">FIPS 203, Table 3</a> lists ML-KEM-768 with a 1,184-byte encapsulation key and 1,088-byte ciphertext.</p><p><a href="https://frodokem.org/files/FrodoKEM-ISO-20230314.pdf" target="_blank" rel="noreferrer">FrodoKEM preliminary draft standard, Annex A, Table A.5</a> lists standard FrodoKEM-976 with a 15,632-byte public key and 15,792-byte ciphertext. The ephemeral eFrodoKEM-976 variant has a different ciphertext size.</p><h3>Seeds versus algebra</h3><p>Both approaches can generate public matrices from compact seeds. Seed-based generation is not the same as imposing polynomial module relationships.</p><p><a href="https://systemslibrarian.github.io/crypto-lab-structure-lens/" target="_blank" rel="noreferrer">Continue with Structure Lens</a>.</p>',
   },
 ];
 
@@ -75,6 +76,7 @@ const state = {
   playing: !reducedMotion.matches,
   showBasis: true,
   showArithmetic: false,
+  showGhost: false,
   sync: true,
   time: 0,
   seed: 20317,
@@ -85,6 +87,7 @@ const state = {
 let examples = generateExamples(state.seed);
 let toastTimer;
 let lastCameraView = null;
+let lastWalkText = '';
 const views = {};
 
 function showToast(message) {
@@ -108,16 +111,23 @@ function createViews() {
     ['structured', 0xf0ba68, 117],
   ];
   for (const [name, accent, seed] of configurations) {
+    const basis = LATTICE_BASES[name];
+    const symmetry = analyzeLatticeSymmetry(basis);
+    const card = $(`#canvas-${name}`).closest('.model-card');
+    card.querySelector('[data-symmetry-count]').textContent = `−x ghost: ${symmetry.matches} / ${symmetry.total} match`;
     try {
       views[name] = new LatticeView({
         canvas: $(`#canvas-${name}`),
         container: $(`#viewport-${name}`),
         accent,
         seed,
+        basis,
+        symmetry,
         onCameraChange: syncCamera,
       });
       views[name].setStep(state.step);
       views[name].setBasis(state.showBasis);
+      views[name].setGhost(state.showGhost);
     } catch (error) {
       $(`#viewport-${name}`).classList.add('webgl-failed');
       console.warn(`3D view ${name} unavailable; showing the static lattice poster.`, error);
@@ -144,6 +154,7 @@ function renderStep() {
   $('#previous-button').disabled = state.step === 1;
   $('#next-button').disabled = state.step === 4;
   Object.values(views).forEach((view) => view.setStep(state.step));
+  $('#walk-readout').hidden = state.step !== 1;
   renderArithmetic();
   updateArithmeticVisibility();
   updateWalkReadout();
@@ -186,21 +197,21 @@ function renderArithmetic() {
 
 function renderBasisArithmetic() {
   $('#arithmetic-content').innerHTML = `
-    <p class="formula"><span class="cyan">p</span> = i·b₁ + j·b₂ + k·b₃</p>
-    <div class="basis-equation">
-      <div><strong>i = 2</strong><span>two steps along b₁</span></div>
-      <div><strong>j = −1</strong><span>one reverse step along b₂</span></div>
-      <div><strong>k = 3</strong><span>three steps along b₃</span></div>
+    <p class="formula"><span class="cyan">p</span> = B·(i,j,k) <span class="amber">−x:</span> (a,b,c) → (c,−a,−b)</p>
+    <div class="basis-equation basis-comparison">
+      <div><strong>Unstructured</strong><span>(3,−1,−1), (0,3,−1), (2,0,2)</span><b>5 / 125 ghost matches</b></div>
+      <div><strong>Structured</strong><span>(3,1,0), (0,3,1), (−1,0,3)</span><b>125 / 125 ghost matches</b></div>
+      <div><strong>det B = 26</strong><span>Equal fundamental-cell volume and density</span><b>Same display scale</b></div>
     </div>
-    <p class="selection-readout">One destination: <strong>p = 2b₁ − b₂ + 3b₃</strong></p>
-    <p class="panel-note"><i data-lucide="info" aria-hidden="true"></i><span>Every integer triple gives a lattice point. Different bases can generate different lattices; these two panels intentionally share one teaching basis.</span></p>`;
+    <p class="selection-readout">Structured basis: <strong>a, x·a, x²·a</strong> for a = 3 + x in ℤ[x]/(x³ + 1)</p>
+    <p class="panel-note"><i data-lucide="info" aria-hidden="true"></i><span>Membership uses exact integer coordinates in each <strong>infinite</strong> lattice B·ℤ³. Every lattice is closed under negation, so closure under −x is equivalent to closure under x.</span></p>`;
 }
 
 function renderScalarMatrix() {
   const [selectedRow, selectedColumn] = state.selectedScalar;
   const cells = examples.scalarMatrix.map((row, rowIndex) => row.map((value, columnIndex) => {
     const selected = rowIndex === selectedRow && columnIndex === selectedColumn;
-    return `<button class="scalar-cell ${selected ? 'is-selected' : ''}" type="button" data-scalar="${rowIndex},${columnIndex}" aria-pressed="${selected}" aria-label="Matrix entry A ${rowIndex + 1} ${columnIndex + 1}, value ${value}">${value}<small>A${rowIndex + 1}${columnIndex + 1}</small></button>`;
+    return `<button class="scalar-cell ${selected ? 'is-selected' : ''}" type="button" data-scalar="${rowIndex},${columnIndex}" data-focus-id="scalar-${rowIndex}-${columnIndex}" aria-pressed="${selected}" aria-label="Matrix entry A ${rowIndex + 1} ${columnIndex + 1}, value ${value}">${value}<small>A${rowIndex + 1}${columnIndex + 1}</small></button>`;
   }).join('')).join('');
   const value = examples.scalarMatrix[selectedRow][selectedColumn];
   $('#arithmetic-content').innerHTML = `
@@ -215,13 +226,13 @@ function renderPolynomialExplorer() {
   const matrix = expandPolynomial(polynomial);
   const polynomialCells = examples.polynomials.flatMap((polyRow, rowIndex) => polyRow.map((entry, columnIndex) => {
     const selected = rowIndex === row && columnIndex === column;
-    return `<button class="poly-cell ${selected ? 'is-selected' : ''}" type="button" data-poly="${rowIndex},${columnIndex}" aria-pressed="${selected}" aria-label="Expand polynomial P ${rowIndex + 1} ${columnIndex + 1}"><span>P${rowIndex + 1}${columnIndex + 1}(x) ${selected ? '· EXPANDED' : '· TAP TO EXPAND'}</span><strong>${polyToString(entry)}</strong></button>`;
+    return `<button class="poly-cell ${selected ? 'is-selected' : ''}" type="button" data-poly="${rowIndex},${columnIndex}" data-focus-id="poly-${rowIndex}-${columnIndex}" aria-pressed="${selected}" aria-label="Expand polynomial P ${rowIndex + 1} ${columnIndex + 1}"><span>P${rowIndex + 1}${columnIndex + 1}(x) ${selected ? '· EXPANDED' : '· TAP TO EXPAND'}</span><strong>${polyToString(entry)}</strong></button>`;
   })).join('');
-  const picker = polynomial.map((value, index) => `<button type="button" class="${state.selectedCoefficient === index ? 'is-selected' : ''}" data-coefficient="${index}" aria-pressed="${state.selectedCoefficient === index}">a${['₀', '₁', '₂', '₃'][index]} = ${value}</button>`).join('');
+  const picker = polynomial.map((value, index) => `<button type="button" class="${state.selectedCoefficient === index ? 'is-selected' : ''}" data-coefficient="${index}" data-focus-id="coefficient-picker-${index}" aria-pressed="${state.selectedCoefficient === index}">a${['₀', '₁', '₂', '₃'][index]} = ${value}</button>`).join('');
   const matrixCells = matrix.flatMap((matrixRow, rowIndex) => matrixRow.map((cell, columnIndex) => {
     const derived = cell.coefficient === state.selectedCoefficient;
     const label = coefficientLabel(cell.coefficient, cell.sign);
-    return `<button class="scalar-cell ${derived ? 'is-derived' : ''}" type="button" data-coefficient="${cell.coefficient}" aria-label="Row ${rowIndex + 1}, column ${columnIndex + 1}: ${label}, value ${cell.value} modulo 17">${cell.value}<small>${label}</small></button>`;
+    return `<button class="scalar-cell ${derived ? 'is-derived' : ''}" type="button" data-coefficient="${cell.coefficient}" data-focus-id="coefficient-matrix-${rowIndex}-${columnIndex}" aria-label="Row ${rowIndex + 1}, column ${columnIndex + 1}: ${label}, value ${cell.value} modulo 17">${cell.value}<small>${label}</small></button>`;
   })).join('');
   const shifted = multiplyByX(polynomial);
   const sourceOrder = [3, 0, 1, 2];
@@ -244,7 +255,7 @@ function renderPolynomialExplorer() {
       <div class="shift-heading"><strong>3 · MULTIPLY BY x</strong><code>x⁴ = −1</code></div>
       ${lanes}
     </div>
-    <p class="toy-warning"><strong>Toy polynomial example illustrating the idea; these are not ML-KEM’s parameters.</strong></p>
+    <p class="toy-warning"><strong>Step 3 toy: x⁴ + 1, four coefficients modulo 17.</strong> Step 1’s 3D toy uses x³ + 1. ML-KEM uses x²⁵⁶ + 1 with coefficients modulo 3329.</p>
     <p class="panel-note"><i data-lucide="info" aria-hidden="true"></i><span>Coefficient motion represents an <strong>algebraic operation</strong>, not a physical rotation of the 3D lattice.</span></p>`;
   refreshIcons();
   updateFlow(state.time);
@@ -252,20 +263,32 @@ function renderPolynomialExplorer() {
 
 function renderComparison() {
   $('#arithmetic-content').innerHTML = `
-    <div class="matrix-wrap"><table class="comparison-table">
-      <thead><tr><th>COMPARE</th><th>PLAIN LWE</th><th>MODULE-LWE</th></tr></thead>
+    <div class="matrix-wrap"><table class="comparison-table size-table">
+      <caption>Real standardized parameter sets · byte sizes</caption>
+      <thead><tr><th>PARAMETER SET</th><th>PUBLIC KEY</th><th>CIPHERTEXT</th><th>SOURCE</th></tr></thead>
       <tbody>
-        <tr><th>Type of arithmetic</th><td>General scalar matrix and vector operations</td><td>Polynomial arithmetic organized into module blocks</td></tr>
-        <tr><th>Additional polynomial relationships</th><td>None imposed in the public scalar matrix</td><td>Present; coefficients follow the chosen ring operation</td></tr>
-        <tr><th>Representation &amp; computation</th><td>Direct general-matrix organization; no block-polynomial pattern required</td><td>Compact structured blocks; arithmetic can exploit polynomial relationships</td></tr>
-        <tr><th>Example scheme</th><td>FrodoKEM</td><td>ML-KEM</td></tr>
+        <tr><th>ML-KEM-768</th><td>1,184 B</td><td>1,088 B</td><td><a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf" target="_blank" rel="noreferrer">FIPS 203 · Table 3</a></td></tr>
+        <tr><th>FrodoKEM-976</th><td>15,632 B</td><td>15,792 B</td><td><a href="https://frodokem.org/files/FrodoKEM-ISO-20230314.pdf" target="_blank" rel="noreferrer">FrodoKEM spec · Annex A, Table A.5</a></td></tr>
+      </tbody>
+    </table></div>
+    <p class="size-note">FrodoKEM-976 is the standard non-ephemeral variant in Table A.5. Structure makes ML-KEM-768 substantially smaller; FrodoKEM accepts that cost to avoid relying on extra algebraic structure.</p>
+    <div class="matrix-wrap"><table class="comparison-table tradeoff-table">
+      <thead><tr><th>COMPARE</th><th>FRODOKEM · PLAIN LWE</th><th>ML-KEM · MODULE-LWE</th></tr></thead>
+      <tbody>
+        <tr><th>Arithmetic</th><td>General scalar matrix and vector operations</td><td>Polynomial arithmetic organized into module blocks</td></tr>
+        <tr><th>Extra structure</th><td>None imposed in the public scalar matrix</td><td>Present; coefficients follow the chosen ring operation</td></tr>
+        <tr><th>Tradeoff</th><td>Avoids reliance on that extra structure; larger keys/ciphertexts and slower arithmetic</td><td>Smaller keys/ciphertexts and faster arithmetic; relies on the module assumption</td></tr>
+        <tr><th>Security message</th><td>A conservative alternative</td><td>NIST-standardized; not implied to be broken</td></tr>
       </tbody>
     </table></div>
     <p class="seed-note"><strong>Seeds ≠ algebraic structure.</strong> Both approaches can generate public matrices from compact seeds. That does not turn a general scalar matrix into the polynomial module organization shown here.</p>`;
 }
 
 function updateWalkReadout() {
-  $$('[data-walk-readout]').forEach((element) => { element.textContent = walkReadout(state.time); });
+  const text = walkReadout(state.time);
+  if (text === lastWalkText) return;
+  lastWalkText = text;
+  $('#walk-readout').textContent = text;
 }
 
 function updateFlow(time) {
@@ -327,6 +350,15 @@ function bindControls() {
     state.showBasis = !state.showBasis;
     updateBasisButton();
   });
+  $('#symmetry-button').addEventListener('click', () => {
+    state.showGhost = !state.showGhost;
+    const button = $('#symmetry-button');
+    button.setAttribute('aria-pressed', String(state.showGhost));
+    button.querySelector('span').textContent = state.showGhost ? 'Reset 120° turn' : 'Turn 120°';
+    Object.values(views).forEach((view) => view.setGhost(state.showGhost));
+    renderWorld(true);
+    showToast(state.showGhost ? '−x ghost: structured 125/125 · unstructured 5/125 land on the infinite lattice' : 'Ghost copies hidden');
+  });
   $('#arithmetic-button').addEventListener('click', () => {
     state.showArithmetic = !state.showArithmetic;
     updateArithmeticVisibility();
@@ -364,9 +396,11 @@ function bindControls() {
     if (event.key === '0' && !['INPUT', 'TEXTAREA', 'CANVAS'].includes(document.activeElement.tagName) && $('#drawer-backdrop').hidden) overview();
   });
   $('#arithmetic-content').addEventListener('click', (event) => {
+    const control = event.target.closest('[data-focus-id]');
     const scalar = event.target.closest('[data-scalar]');
     const polynomial = event.target.closest('[data-poly]');
     const coefficient = event.target.closest('[data-coefficient]');
+    const focusId = control?.dataset.focusId;
     if (scalar) {
       state.selectedScalar = scalar.dataset.scalar.split(',').map(Number);
       renderScalarMatrix();
@@ -376,8 +410,11 @@ function bindControls() {
     } else if (coefficient) {
       state.selectedCoefficient = Number(coefficient.dataset.coefficient);
       renderPolynomialExplorer();
+    } else {
+      return;
     }
     refreshIcons();
+    if (focusId) document.querySelector(`[data-focus-id="${focusId}"]`)?.focus({ preventScroll: true });
   });
   reducedMotion.addEventListener('change', (event) => {
     if (event.matches) {
@@ -413,6 +450,12 @@ window.__LATTICE_STATS__ = () => ({
   step: state.step,
   synchronized: state.sync,
   arithmeticVisible: state.showArithmetic,
+  ghostVisible: state.showGhost,
+  symmetry: Object.fromEntries(Object.entries(views).map(([name, view]) => [name, {
+    matches: view.getStats().matches,
+    total: view.getStats().points,
+    ghostVisible: view.getStats().ghostVisible,
+  }])),
 });
 window.__SCENE_READY__ = true;
 
