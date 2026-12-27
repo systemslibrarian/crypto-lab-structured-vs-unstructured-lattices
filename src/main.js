@@ -11,6 +11,7 @@ import {
 
 const DURATION = 8;
 const STEP = 1 / 60;
+const GHOST_DURATION = 2000;
 const icons = { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Calculator, ExternalLink, Info, Link2, Minus, Move3d, MoveUpRight, Pause, Play, Plus, RefreshCw, RotateCcw, Scan, X };
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (selector) => document.querySelector(selector);
@@ -21,8 +22,8 @@ const lessons = [
   {
     kicker: 'STEP 1 · GEOMETRY + SYMMETRY',
     title: 'Both are lattices. One has an extra symmetry.',
-    body: '<p>Each panel uses its own three <strong>basis vectors</strong> and every integer combination of them. Both determinants equal <strong>26</strong>, so the two infinite lattices have equal point density; both are drawn at the same scale.</p><p>The structured basis is <strong>a, x·a, x²·a</strong> for a = 3 + x. A 120° ghost turn applies −x: (a,b,c) → (c,−a,−b). Every structured ghost point lands on its lattice; only five unstructured ghost points do.</p><p><strong>Toy ring:</strong> x³ + 1 makes the symmetry drawable in 3D, and it factors. ML-KEM uses x²⁵⁶ + 1. Step 3 is a separate arithmetic toy using x⁴ + 1.</p>',
-    try: 'Choose “Turn 120°.” Bright ghost points land on the original infinite lattice; dim points do not. The counts test integer membership in that infinite lattice, not just the 125 drawn destinations.',
+    body: '<p>Each panel uses its own three <strong>basis vectors</strong> and every integer combination of them. Both determinants equal <strong>26</strong>, so the two infinite lattices have equal point density; both are drawn at the same scale.</p><p>The structured basis is <strong>a, x·a, x²·a</strong> for a = 3 + x. A 120° ghost turn applies −x: (a,b,c) → (c,−a,−b). <strong>Which lattice will land on itself?</strong> Make a prediction before the result is revealed.</p><p><strong>Toy ring:</strong> x³ + 1 is used because it can be drawn in 3D. It also factors; that is a limitation of the toy, not a reason for choosing it. ML-KEM uses x²⁵⁶ + 1. Step 3 is a separate arithmetic toy using x⁴ + 1.</p>',
+    try: 'Choose “Turn 120°” and watch the ghost copies rotate for two seconds. Only after the turn will bright matches, dim misses, and the exact counts appear. Membership is tested in the infinite lattice, not just the drawn points.',
     arithmeticTitle: 'Two bases · one extra symmetry',
     arithmeticTag: 'det B = 26 · EQUAL DENSITY',
   },
@@ -45,17 +46,17 @@ const lessons = [
   {
     kicker: 'STEP 4 · WHY CHOOSE UNSTRUCTURED?',
     title: 'Give up efficiency to avoid relying on extra structure.',
-    body: '<p>Structure buys <strong>smaller keys and faster arithmetic</strong>. FrodoKEM gives that up to avoid relying on the extra ring/module structure, using a conservative plain-LWE assumption instead.</p><p><strong>This does not imply ML-KEM is broken.</strong> ML-KEM is a NIST standard. The choice is between different efficiency and security-assumption tradeoffs. <a class="inline-link" href="https://systemslibrarian.github.io/crypto-lab-structure-lens/" target="_blank" rel="noreferrer">Continue with Structure Lens</a>.</p>',
+    body: '<p>Structure buys <strong>smaller keys and faster arithmetic</strong>. FrodoKEM gives that up to avoid relying on the extra ring/module structure, using a conservative plain-LWE assumption instead.</p><p><strong>This does not imply ML-KEM is broken.</strong> ML-KEM is standardized by NIST as FIPS 203. FrodoKEM is standardized by ISO in <a class="inline-link" href="https://www.iso.org/standard/86890.html" target="_blank" rel="noreferrer">ISO/IEC 18033-2:2006/Amd 2:2026</a>, published June 2026. The choice is between different efficiency and security-assumption tradeoffs. <a class="inline-link" href="https://systemslibrarian.github.io/crypto-lab-structure-lens/" target="_blank" rel="noreferrer">Continue with Structure Lens</a>.</p>',
     try: 'Compare the real byte sizes below. These named parameter sets are unlike the tiny teaching examples: ML-KEM-768 is much smaller on the wire, while FrodoKEM-976 avoids relying on polynomial module structure.',
     arithmeticTitle: 'Real parameter sets · sizes in bytes',
-    arithmeticTag: 'FIPS 203 TABLE 3 · FRODOKEM TABLE A.5',
+    arithmeticTag: 'FIPS 203 TABLE 3 · FRODOKEM TABLE 6',
   },
 ];
 
 const drawerLessons = [
   {
     title: 'Lattices, bases, and the −x symmetry',
-    html: '<p>For a basis matrix B whose columns are b₁, b₂, b₃, the infinite lattice is <code>L = B·ℤ³</code>. The two displayed bases are different, but both have determinant 26, so their fundamental cells have equal volume and their points have equal density.</p><p class="drawer-equation">Structured B = [ (3,1,0)  (0,3,1)  (−1,0,3) ]</p><p class="drawer-equation">Unstructured B = [ (3,−1,−1)  (0,3,−1)  (2,0,2) ]</p><h3>Why −x is enough</h3><p>In ℤ[x]/(x³+1), −x maps coefficients by <code>(a,b,c) → (c,−a,−b)</code>. Every lattice is unchanged by negation: if p is present, −p is present. Therefore closure under −x is equivalent to closure under x.</p><p>For each drawn coefficient triple in −2..2, the app computes B⁻¹(−x·Bn) with integer determinants. A ghost matches only when all three resulting coordinates are integers. It never tests membership merely by looking for another drawn point.</p><h3>A deliberately drawable toy</h3><p>x³+1 = (x+1)(x²−x+1), so this ring has extra factors. That is acceptable for a geometric teaching toy, not a cryptographic recommendation. ML-KEM uses x²⁵⁶+1. The walker follows <code>b₁+b₂+b₃−b₁−b₂−b₃=0</code>.</p>',
+    html: '<p>For a basis matrix B whose columns are b₁, b₂, b₃, the infinite lattice is <code>L = B·ℤ³</code>. The two displayed bases are different, but both have determinant 26, so their fundamental cells have equal volume and their points have equal density.</p><p class="drawer-equation">Structured B = [ (3,1,0)  (0,3,1)  (−1,0,3) ]</p><p class="drawer-equation">Unstructured B = [ (3,−1,−1)  (0,3,−1)  (2,0,2) ]</p><h3>Why −x is enough</h3><p>In ℤ[x]/(x³+1), −x maps coefficients by <code>(a,b,c) → (c,−a,−b)</code>. Every lattice is unchanged by negation: if p is present, −p is present. Therefore closure under −x is equivalent to closure under x.</p><p>For each drawn coefficient triple in −2..2, the app computes B⁻¹(−x·Bn) with integer determinants. A ghost matches only when all three resulting coordinates are integers. It never tests membership merely by looking for another drawn point.</p><h3>A deliberately drawable toy</h3><p>x³+1 is used because it can be drawn in 3D. Separately, x³+1 = (x+1)(x²−x+1): this factorization is a limitation of the toy, not a reason for choosing it. ML-KEM uses x²⁵⁶+1. The walker follows <code>b₁+b₂+b₃−b₁−b₂−b₃=0</code>.</p>',
   },
   {
     title: 'Plain LWE arithmetic',
@@ -67,7 +68,7 @@ const drawerLessons = [
   },
   {
     title: 'Efficiency versus reliance on structure',
-    html: '<p>Polynomial module structure supports compact representations and fast structured arithmetic. FrodoKEM deliberately forgoes those advantages so its security need not rely on that extra structure.</p><h3>ML-KEM is not presented as broken</h3><p>ML-KEM is standardized by NIST and is presently believed to be secure. Choosing FrodoKEM is a conservative assumption tradeoff, paid for with much larger public keys and ciphertexts and slower general-matrix arithmetic.</p><h3>Exact byte sizes</h3><p><a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf" target="_blank" rel="noreferrer">FIPS 203, Table 3</a> lists ML-KEM-768 with a 1,184-byte encapsulation key and 1,088-byte ciphertext.</p><p><a href="https://frodokem.org/files/FrodoKEM-ISO-20230314.pdf" target="_blank" rel="noreferrer">FrodoKEM preliminary draft standard, Annex A, Table A.5</a> lists standard FrodoKEM-976 with a 15,632-byte public key and 15,792-byte ciphertext. The ephemeral eFrodoKEM-976 variant has a different ciphertext size.</p><h3>Seeds versus algebra</h3><p>Both approaches can generate public matrices from compact seeds. Seed-based generation is not the same as imposing polynomial module relationships.</p><p><a href="https://systemslibrarian.github.io/crypto-lab-structure-lens/" target="_blank" rel="noreferrer">Continue with Structure Lens</a>.</p>',
+    html: '<p>Polynomial module structure supports compact representations and fast structured arithmetic. FrodoKEM deliberately forgoes those advantages so its security need not rely on that extra structure.</p><h3>Both schemes have formal standards status</h3><p>ML-KEM is standardized by NIST as FIPS 203 and is presently believed to be secure. FrodoKEM is standardized by ISO in <a href="https://www.iso.org/standard/86890.html" target="_blank" rel="noreferrer">ISO/IEC 18033-2:2006/Amd 2:2026</a>, published June 2026. Choosing FrodoKEM is a conservative assumption tradeoff, paid for with larger keys and ciphertexts and slower general-matrix arithmetic; it does not imply ML-KEM is broken.</p><h3>Exact byte sizes</h3><p><a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf" target="_blank" rel="noreferrer">FIPS 203, Table 3</a> lists ML-KEM-768 with a 1,184-byte encapsulation key and 1,088-byte ciphertext.</p><p>The <a href="https://datatracker.ietf.org/doc/draft-longa-cfrg-frodokem/" target="_blank" rel="noreferrer">current FrodoKEM Internet-Draft</a>, Section 9.1, Table 6, lists standard FrodoKEM-976 with a 15,632-byte public key and 15,792-byte ciphertext. The ephemeral eFrodoKEM-976 variant has a different ciphertext size.</p><h3>Seeds versus algebra</h3><p>Both approaches can generate public matrices from compact seeds. Seed-based generation is not the same as imposing polynomial module relationships.</p><p><a href="https://systemslibrarian.github.io/crypto-lab-structure-lens/" target="_blank" rel="noreferrer">Continue with Structure Lens</a>.</p>',
   },
 ];
 
@@ -77,6 +78,8 @@ const state = {
   showBasis: true,
   showArithmetic: false,
   showGhost: false,
+  ghostComplete: false,
+  turnStartedAt: 0,
   sync: true,
   time: 0,
   seed: 20317,
@@ -98,6 +101,35 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 2600);
 }
 
+function announce(message) {
+  const status = $('#selection-status');
+  if (status.textContent !== message) status.textContent = message;
+}
+
+function updateSymmetryUI() {
+  for (const name of ['unstructured', 'structured']) {
+    const card = $(`#canvas-${name}`).closest('.model-card');
+    const matches = analyzeLatticeSymmetry(LATTICE_BASES[name]).matches;
+    card.querySelector('[data-symmetry-count]').textContent = state.ghostComplete
+      ? `${name}: ${matches} / 125 ghosts land on L`
+      : 'Which lattice will land on itself?';
+  }
+}
+
+function finishGhostTurn() {
+  state.ghostComplete = true;
+  Object.values(views).forEach((view) => view.setGhostProgress(1, true));
+  renderStep();
+  announce('Turn complete. Structured: 125 of 125 match. Unstructured: 5 of 125 match.');
+}
+
+function updateGhostTurn(now) {
+  if (!state.showGhost || state.ghostComplete) return;
+  const progress = Math.min((now - state.turnStartedAt) / GHOST_DURATION, 1);
+  Object.values(views).forEach((view) => view.setGhostProgress(progress, false));
+  if (progress >= 1) finishGhostTurn();
+}
+
 function syncCamera(source) {
   lastCameraView = source;
   if (!state.sync) return;
@@ -113,8 +145,6 @@ function createViews() {
   for (const [name, accent, seed] of configurations) {
     const basis = LATTICE_BASES[name];
     const symmetry = analyzeLatticeSymmetry(basis);
-    const card = $(`#canvas-${name}`).closest('.model-card');
-    card.querySelector('[data-symmetry-count]').textContent = `−x ghost: ${symmetry.matches} / ${symmetry.total} match`;
     try {
       views[name] = new LatticeView({
         canvas: $(`#canvas-${name}`),
@@ -146,7 +176,10 @@ function renderStep() {
   });
   $('#lesson-kicker').textContent = lesson.kicker;
   $('#lesson-title').textContent = lesson.title;
-  $('#lesson-body').innerHTML = lesson.body;
+  const result = state.step === 1 && state.ghostComplete
+    ? '<p class="symmetry-result"><strong>Result:</strong> Structured: 125/125 ghost points land on the infinite lattice. Unstructured: 5/125. Bright points are matches; dim points are misses.</p>'
+    : '';
+  $('#lesson-body').innerHTML = lesson.body + result;
   $('#lesson-try').textContent = lesson.try;
   $('#arithmetic-title').textContent = lesson.arithmeticTitle;
   $('#arithmetic-tag').textContent = lesson.arithmeticTag;
@@ -158,6 +191,7 @@ function renderStep() {
   renderArithmetic();
   updateArithmeticVisibility();
   updateWalkReadout();
+  updateSymmetryUI();
   refreshIcons();
 }
 
@@ -165,6 +199,7 @@ function setStep(step) {
   state.step = Math.max(1, Math.min(4, step));
   state.showArithmetic = state.step > 1;
   renderStep();
+  announce(`Step ${state.step} of 4: ${lessons[state.step - 1].title}`);
 }
 
 function updateArithmeticVisibility() {
@@ -199,8 +234,8 @@ function renderBasisArithmetic() {
   $('#arithmetic-content').innerHTML = `
     <p class="formula"><span class="cyan">p</span> = B·(i,j,k) <span class="amber">−x:</span> (a,b,c) → (c,−a,−b)</p>
     <div class="basis-equation basis-comparison">
-      <div><strong>Unstructured</strong><span>(3,−1,−1), (0,3,−1), (2,0,2)</span><b>5 / 125 ghost matches</b></div>
-      <div><strong>Structured</strong><span>(3,1,0), (0,3,1), (−1,0,3)</span><b>125 / 125 ghost matches</b></div>
+      <div><strong>Unstructured</strong><span>(3,−1,−1), (0,3,−1), (2,0,2)</span><b>${state.ghostComplete ? '5 / 125 ghost matches' : 'Prediction not yet revealed'}</b></div>
+      <div><strong>Structured</strong><span>(3,1,0), (0,3,1), (−1,0,3)</span><b>${state.ghostComplete ? '125 / 125 ghost matches' : 'Prediction not yet revealed'}</b></div>
       <div><strong>det B = 26</strong><span>Equal fundamental-cell volume and density</span><b>Same display scale</b></div>
     </div>
     <p class="selection-readout">Structured basis: <strong>a, x·a, x²·a</strong> for a = 3 + x in ℤ[x]/(x³ + 1)</p>
@@ -268,10 +303,10 @@ function renderComparison() {
       <thead><tr><th>PARAMETER SET</th><th>PUBLIC KEY</th><th>CIPHERTEXT</th><th>SOURCE</th></tr></thead>
       <tbody>
         <tr><th>ML-KEM-768</th><td>1,184 B</td><td>1,088 B</td><td><a href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.203.pdf" target="_blank" rel="noreferrer">FIPS 203 · Table 3</a></td></tr>
-        <tr><th>FrodoKEM-976</th><td>15,632 B</td><td>15,792 B</td><td><a href="https://frodokem.org/files/FrodoKEM-ISO-20230314.pdf" target="_blank" rel="noreferrer">FrodoKEM spec · Annex A, Table A.5</a></td></tr>
+        <tr><th>FrodoKEM-976</th><td>15,632 B</td><td>15,792 B</td><td><a href="https://datatracker.ietf.org/doc/draft-longa-cfrg-frodokem/" target="_blank" rel="noreferrer">FrodoKEM Internet-Draft · §9.1, Table 6</a></td></tr>
       </tbody>
     </table></div>
-    <p class="size-note">FrodoKEM-976 is the standard non-ephemeral variant in Table A.5. Structure makes ML-KEM-768 substantially smaller; FrodoKEM accepts that cost to avoid relying on extra algebraic structure.</p>
+    <p class="size-note">FrodoKEM-976 is the standard non-ephemeral variant in the current Internet-Draft, Table 6. Structure makes ML-KEM-768 substantially smaller; FrodoKEM accepts that cost to avoid relying on extra algebraic structure.</p>
     <div class="matrix-wrap"><table class="comparison-table tradeoff-table">
       <thead><tr><th>COMPARE</th><th>FRODOKEM · PLAIN LWE</th><th>ML-KEM · MODULE-LWE</th></tr></thead>
       <tbody>
@@ -356,8 +391,21 @@ function bindControls() {
     button.setAttribute('aria-pressed', String(state.showGhost));
     button.querySelector('span').textContent = state.showGhost ? 'Reset 120° turn' : 'Turn 120°';
     Object.values(views).forEach((view) => view.setGhost(state.showGhost));
+    if (state.showGhost) {
+      state.ghostComplete = false;
+      state.turnStartedAt = performance.now();
+      if (reducedMotion.matches) finishGhostTurn();
+      else {
+        Object.values(views).forEach((view) => view.setGhostProgress(0, false));
+        renderStep();
+        announce('Turn in progress. Which lattice will land on itself?');
+      }
+    } else {
+      state.ghostComplete = false;
+      renderStep();
+      announce('Ghost turn reset. Make a new prediction.');
+    }
     renderWorld(true);
-    showToast(state.showGhost ? '−x ghost: structured 125/125 · unstructured 5/125 land on the infinite lattice' : 'Ghost copies hidden');
   });
   $('#arithmetic-button').addEventListener('click', () => {
     state.showArithmetic = !state.showArithmetic;
@@ -404,12 +452,16 @@ function bindControls() {
     if (scalar) {
       state.selectedScalar = scalar.dataset.scalar.split(',').map(Number);
       renderScalarMatrix();
+      const [row, column] = state.selectedScalar;
+      announce(`Selected A${row + 1}${column + 1} = ${examples.scalarMatrix[row][column]} modulo 17.`);
     } else if (polynomial) {
       state.selectedPoly = polynomial.dataset.poly.split(',').map(Number);
       renderPolynomialExplorer();
+      announce(`Expanded polynomial P${state.selectedPoly[0] + 1}${state.selectedPoly[1] + 1}.`);
     } else if (coefficient) {
       state.selectedCoefficient = Number(coefficient.dataset.coefficient);
       renderPolynomialExplorer();
+      announce(`Highlighted coefficient a${['₀', '₁', '₂', '₃'][state.selectedCoefficient]} throughout the expanded matrix.`);
     } else {
       return;
     }
@@ -420,6 +472,7 @@ function bindControls() {
     if (event.matches) {
       state.playing = false;
       updatePlayButton();
+      if (state.showGhost && !state.ghostComplete) finishGhostTurn();
     }
   });
 }
@@ -451,10 +504,13 @@ window.__LATTICE_STATS__ = () => ({
   synchronized: state.sync,
   arithmeticVisible: state.showArithmetic,
   ghostVisible: state.showGhost,
+  ghostComplete: state.ghostComplete,
   symmetry: Object.fromEntries(Object.entries(views).map(([name, view]) => [name, {
     matches: view.getStats().matches,
     total: view.getStats().points,
     ghostVisible: view.getStats().ghostVisible,
+    ghostProgress: view.getStats().ghostProgress,
+    ghostComplete: view.getStats().ghostComplete,
   }])),
 });
 window.__SCENE_READY__ = true;
@@ -477,6 +533,7 @@ function animate(now) {
       accumulator -= STEP;
     }
   }
+  updateGhostTurn(now);
   renderWorld();
   fpsFrames += 1;
   if (now - fpsStart >= 1000) {
