@@ -1,6 +1,61 @@
 export const MODULUS = 17;
 export const DEGREE = 4;
 
+// Columns are basis vectors. Both integer bases have determinant 26.
+export const LATTICE_BASES = {
+  unstructured: [[3, -1, -1], [0, 3, -1], [2, 0, 2]],
+  structured: [[3, 1, 0], [0, 3, 1], [-1, 0, 3]],
+};
+
+export function determinant3(columns) {
+  const [a, b, c] = columns;
+  return a[0] * (b[1] * c[2] - b[2] * c[1])
+    - b[0] * (a[1] * c[2] - a[2] * c[1])
+    + c[0] * (a[1] * b[2] - a[2] * b[1]);
+}
+
+export function latticePoint(basis, coefficients) {
+  return [0, 1, 2].map((axis) => basis.reduce(
+    (sum, vector, index) => sum + vector[axis] * coefficients[index],
+    0,
+  ));
+}
+
+// Multiplication by -x in Z[x]/(x^3+1), and a 120-degree rotation
+// about (1,-1,1). Applied to coordinates, not rounded screen positions.
+export function multiplyByNegativeX([a, b, c]) {
+  return [c, -a, -b];
+}
+
+// Membership is tested in the infinite lattice B*Z^3. Cramer's rule gives
+// det(B)*m for the candidate integer coordinates m = B^-1*(-x*p).
+export function analyzeLatticeSymmetry(basis, range = 2) {
+  const determinant = determinant3(basis);
+  if (!Number.isInteger(determinant) || determinant === 0) throw new Error('Basis must be nonsingular and integral.');
+  const entries = [];
+  for (let i = -range; i <= range; i += 1) {
+    for (let j = -range; j <= range; j += 1) {
+      for (let k = -range; k <= range; k += 1) {
+        const coefficients = [i, j, k];
+        const point = latticePoint(basis, coefficients);
+        const rotated = multiplyByNegativeX(point);
+        const numerators = [0, 1, 2].map((column) => determinant3(
+          basis.map((vector, index) => (index === column ? rotated : vector)),
+        ));
+        const match = numerators.every((value) => value % determinant === 0);
+        entries.push({ coefficients, point, rotated, match });
+      }
+    }
+  }
+  return {
+    determinant,
+    entries,
+    matches: entries.filter((entry) => entry.match).length,
+    total: entries.length,
+    range,
+  };
+}
+
 export function mod(value, modulus = MODULUS) {
   return ((value % modulus) + modulus) % modulus;
 }
@@ -10,7 +65,7 @@ export function mulberry32(seed) {
   return function random() {
     value = (value + 0x6d2b79f5) | 0;
     let t = Math.imul(value ^ (value >>> 15), 1 | value);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | value)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }

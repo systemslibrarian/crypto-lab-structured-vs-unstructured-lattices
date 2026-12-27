@@ -3,16 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mulberry32 } from './math.js';
 
 const BACKGROUND = 0x0d1216;
-const RANGE = 2;
 const DURATION = 8;
-const BASIS = [
-  new THREE.Vector3(1.08, 0.03, 0.02),
-  new THREE.Vector3(0.22, 1.02, 0.14),
-  new THREE.Vector3(-0.16, 0.24, 1.04),
-];
-const WALK_VECTORS = [BASIS[0], BASIS[1], BASIS[2], BASIS[0].clone().negate(), BASIS[1].clone().negate(), BASIS[2].clone().negate()];
-const WALK_PATH = [new THREE.Vector3()];
-for (const vector of WALK_VECTORS) WALK_PATH.push(WALK_PATH[WALK_PATH.length - 1].clone().add(vector));
+const DISPLAY_SCALE = 0.26;
 const WALK_LABELS = ['+b₁', '+b₂', '+b₃', '−b₁', '−b₂', '−b₃'];
 const LABEL_NAMES = ['b₁', 'b₂', 'b₃'];
 
@@ -25,7 +17,7 @@ export function walkReadout(time) {
 }
 
 export class LatticeView {
-  constructor({ canvas, container, accent, seed, onCameraChange }) {
+  constructor({ canvas, container, accent, seed, basis, symmetry, onCameraChange }) {
     this.canvas = canvas;
     this.container = container;
     this.onCameraChange = onCameraChange;
@@ -35,23 +27,32 @@ export class LatticeView {
     this.needsRender = true;
     this.random = mulberry32(seed);
     this.accent = new THREE.Color(accent);
+    this.basis = basis.map((vector) => new THREE.Vector3(...vector).multiplyScalar(DISPLAY_SCALE));
+    this.symmetry = symmetry;
+    this.walkPath = [new THREE.Vector3()];
+    const walkVectors = [
+      this.basis[0], this.basis[1], this.basis[2],
+      this.basis[0].clone().negate(), this.basis[1].clone().negate(), this.basis[2].clone().negate(),
+    ];
+    for (const vector of walkVectors) this.walkPath.push(this.walkPath[this.walkPath.length - 1].clone().add(vector));
+
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(BACKGROUND);
-    this.scene.fog = new THREE.Fog(BACKGROUND, 18, 50);
+    this.scene.fog = new THREE.Fog(BACKGROUND, 24, 64);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
-    this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-    this.defaultCamera = new THREE.Vector3(5.2, 3.65, 6.1);
+    this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 140);
+    this.defaultCamera = new THREE.Vector3(9.8, 7.2, 11.4);
     this.camera.position.copy(this.defaultCamera);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.target.set(0, 0, 0);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = 4;
-    this.controls.maxDistance = 18;
+    this.controls.minDistance = 6;
+    this.controls.maxDistance = 36;
     this.controls.rotateSpeed = 0.65;
     this.controls.zoomSpeed = 0.8;
     this.controls.addEventListener('change', () => {
@@ -60,6 +61,7 @@ export class LatticeView {
     });
     this.addLighting();
     this.addLattice();
+    this.addGhostLattice();
     this.addBasis();
     this.addWalker();
     this.addLabels();
@@ -82,19 +84,19 @@ export class LatticeView {
 
   latticePosition(i, j, k) {
     return new THREE.Vector3()
-      .addScaledVector(BASIS[0], i)
-      .addScaledVector(BASIS[1], j)
-      .addScaledVector(BASIS[2], k);
+      .addScaledVector(this.basis[0], i)
+      .addScaledVector(this.basis[1], j)
+      .addScaledVector(this.basis[2], k);
   }
 
   addLattice() {
-    const positions = [];
-    for (let i = -RANGE; i <= RANGE; i += 1) {
-      for (let j = -RANGE; j <= RANGE; j += 1) {
-        for (let k = -RANGE; k <= RANGE; k += 1) positions.push({ i, j, k, point: this.latticePosition(i, j, k) });
-      }
-    }
-    const geometry = new THREE.SphereGeometry(0.062, 12, 8);
+    const positions = this.symmetry.entries.map(({ coefficients }) => ({
+      i: coefficients[0],
+      j: coefficients[1],
+      k: coefficients[2],
+      point: this.latticePosition(...coefficients),
+    }));
+    const geometry = new THREE.SphereGeometry(0.068, 12, 8);
     const material = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: this.accent, emissiveIntensity: 0.22, roughness: 0.42, metalness: 0.08 });
     this.points = new THREE.InstancedMesh(geometry, material, positions.length);
     const matrix = new THREE.Matrix4();
@@ -123,20 +125,50 @@ export class LatticeView {
     this.guides = new THREE.LineSegments(guideGeometry, new THREE.LineBasicMaterial({ color: this.accent, transparent: true, opacity: 0.13, depthWrite: false }));
     this.scene.add(this.guides);
 
-    const origin = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xe8f2ef }));
+    const origin = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), new THREE.MeshBasicMaterial({ color: 0xe8f2ef }));
     this.scene.add(origin);
+  }
+
+  addGhostLattice() {
+    this.ghostGroup = new THREE.Group();
+    this.ghostGroup.visible = false;
+    const geometry = new THREE.SphereGeometry(0.09, 12, 8);
+    const material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.76, depthWrite: false });
+    this.ghostPoints = new THREE.InstancedMesh(geometry, material, this.symmetry.entries.length);
+    const matrix = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
+    const scale = new THREE.Vector3();
+    const color = new THREE.Color();
+    this.symmetry.entries.forEach((entry, index) => {
+      const point = new THREE.Vector3(...entry.rotated).multiplyScalar(DISPLAY_SCALE);
+      scale.setScalar(entry.match ? 1.38 : 0.62);
+      matrix.compose(point, quaternion, scale);
+      this.ghostPoints.setMatrixAt(index, matrix);
+      color.set(entry.match ? 0xf3fff8 : 0x53636a);
+      this.ghostPoints.setColorAt(index, color);
+    });
+    this.ghostPoints.instanceMatrix.needsUpdate = true;
+    this.ghostPoints.instanceColor.needsUpdate = true;
+    this.ghostGroup.add(this.ghostPoints);
+
+    const axis = new THREE.Vector3(1, -1, 1).normalize().multiplyScalar(5.2);
+    const axisGeometry = new THREE.BufferGeometry().setFromPoints([axis.clone().negate(), axis]);
+    const axisLine = new THREE.Line(axisGeometry, new THREE.LineDashedMaterial({ color: this.accent, transparent: true, opacity: 0.42, dashSize: 0.14, gapSize: 0.11 }));
+    axisLine.computeLineDistances();
+    this.ghostGroup.add(axisLine);
+    this.scene.add(this.ghostGroup);
   }
 
   addBasis() {
     this.basisGroup = new THREE.Group();
     this.basisLabelPositions = [];
-    BASIS.forEach((vector) => {
+    this.basis.forEach((vector) => {
       const direction = vector.clone().normalize();
-      const arrow = new THREE.ArrowHelper(direction, new THREE.Vector3(), 1.65, this.accent.getHex(), 0.18, 0.1);
+      const arrow = new THREE.ArrowHelper(direction, new THREE.Vector3(), vector.length(), this.accent.getHex(), 0.16, 0.09);
       arrow.line.material.transparent = true;
       arrow.line.material.opacity = 0.95;
       this.basisGroup.add(arrow);
-      this.basisLabelPositions.push(direction.multiplyScalar(1.82));
+      this.basisLabelPositions.push(vector.clone().multiplyScalar(1.2));
     });
     this.scene.add(this.basisGroup);
   }
@@ -181,8 +213,8 @@ export class LatticeView {
       if (event.key === 'ArrowRight') spherical.theta += 0.12;
       if (event.key === 'ArrowUp') spherical.phi = Math.max(0.18, spherical.phi - 0.1);
       if (event.key === 'ArrowDown') spherical.phi = Math.min(Math.PI - 0.18, spherical.phi + 0.1);
-      if (event.key === '+' || event.key === '=') spherical.radius = Math.max(4, spherical.radius * 0.88);
-      if (event.key === '-' || event.key === '_') spherical.radius = Math.min(18, spherical.radius * 1.12);
+      if (event.key === '+' || event.key === '=') spherical.radius = Math.max(6, spherical.radius * 0.88);
+      if (event.key === '-' || event.key === '_') spherical.radius = Math.min(36, spherical.radius * 1.12);
       this.camera.position.copy(this.controls.target).add(new THREE.Vector3().setFromSpherical(spherical));
       this.controls.update();
       this.onCameraChange?.(this);
@@ -203,6 +235,11 @@ export class LatticeView {
     this.walker.visible = walking;
     this.trail.forEach((marker) => { marker.visible = walking && marker.visible; });
     this.guides.material.opacity = step === 1 ? 0.15 : 0.09;
+  }
+
+  setGhost(visible) {
+    this.ghostGroup.visible = visible;
+    this.needsRender = true;
   }
 
   setCameraFrom(other) {
@@ -228,7 +265,7 @@ export class LatticeView {
   }
 
   overview() {
-    const fit = this.camera.aspect < 1.3 ? 1.28 : 1;
+    const fit = this.camera.aspect < 1.3 ? 1.22 : 1;
     this.needsRender = true;
     this.camera.position.copy(this.defaultCamera).multiplyScalar(fit);
     this.camera.zoom = 1;
@@ -244,9 +281,9 @@ export class LatticeView {
     const segment = Math.min(5, Math.floor(walkingTime));
     const fraction = walkingTime >= 6 ? 1 : walkingTime - segment;
     const eased = fraction * fraction * (3 - 2 * fraction);
-    this.walker.position.lerpVectors(WALK_PATH[segment], WALK_PATH[segment + 1], eased);
+    this.walker.position.lerpVectors(this.walkPath[segment], this.walkPath[segment + 1], eased);
     this.trail.forEach((marker, index) => {
-      marker.position.copy(WALK_PATH[index + 1]);
+      marker.position.copy(this.walkPath[index + 1]);
       marker.visible = this.step === 1 && local < 6 && index < segment;
     });
   }
@@ -284,6 +321,12 @@ export class LatticeView {
   }
 
   getStats() {
-    return { calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, points: this.points.count };
+    return {
+      calls: this.renderer.info.render.calls,
+      triangles: this.renderer.info.render.triangles,
+      points: this.points.count,
+      matches: this.symmetry.matches,
+      ghostVisible: this.ghostGroup.visible,
+    };
   }
 }

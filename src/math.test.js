@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
 import {
+  analyzeLatticeSymmetry,
   applyExpandedMatrix,
+  determinant3,
   expandPolynomial,
   generateExamples,
+  LATTICE_BASES,
+  latticePoint,
   mod,
+  multiplyByNegativeX,
   multiplyByX,
   polynomialProduct,
 } from './math.js';
@@ -35,4 +40,22 @@ assert.deepEqual(expandPolynomial([1, 2, 3, 4]).map((row) => row.map((cell) => c
   [4, 3, 2, 1],
 ]);
 
-console.log(`PASS: ${expansionCount} expansions; ${productCount} matrix/ring products; explicit x-shift and matrix fixtures.`);
+assert.equal(determinant3(LATTICE_BASES.structured), 26);
+assert.equal(determinant3(LATTICE_BASES.unstructured), 26);
+assert.deepEqual(multiplyByNegativeX([2, 3, 5]), [5, -2, -3]);
+assert.deepEqual(latticePoint(LATTICE_BASES.structured, [1, 0, 0]), [3, 1, 0]);
+assert.deepEqual(latticePoint(LATTICE_BASES.structured, [0, 1, 0]), [0, 3, 1]);
+assert.deepEqual(latticePoint(LATTICE_BASES.structured, [0, 0, 1]), [-1, 0, 3]);
+
+const structuredSymmetry = analyzeLatticeSymmetry(LATTICE_BASES.structured);
+const unstructuredSymmetry = analyzeLatticeSymmetry(LATTICE_BASES.unstructured);
+assert.equal(structuredSymmetry.total, 125);
+assert.equal(structuredSymmetry.matches, 125);
+assert.equal(unstructuredSymmetry.total, 125);
+assert.equal(unstructuredSymmetry.matches, 5);
+assert.deepEqual(
+  unstructuredSymmetry.entries.filter((entry) => entry.match).map((entry) => entry.coefficients),
+  [[-2, 2, 1], [-1, 0, -2], [0, 0, 0], [1, 0, 2], [2, -2, -1]],
+);
+
+console.log(`PASS: ${expansionCount} expansions; ${productCount} matrix/ring products; determinants 26/26; -x matches ${structuredSymmetry.matches}/125 and ${unstructuredSymmetry.matches}/125 against infinite lattices.`);
