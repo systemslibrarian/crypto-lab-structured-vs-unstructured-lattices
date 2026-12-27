@@ -108,18 +108,27 @@ function announce(message) {
 
 function updateSymmetryUI() {
   for (const name of ['unstructured', 'structured']) {
-    const card = $(`#canvas-${name}`).closest('.model-card');
     const matches = analyzeLatticeSymmetry(LATTICE_BASES[name]).matches;
+    const card = $(`#canvas-${name}`).closest('.model-card');
     card.querySelector('[data-symmetry-count]').textContent = state.ghostComplete
       ? `${name}: ${matches} / 125 ghosts land on L`
       : 'Which lattice will land on itself?';
+    document.querySelectorAll(`[data-ghost-count="${name}"]`).forEach((element) => {
+      element.textContent = state.ghostComplete ? `${matches} / 125 ghost matches` : 'Prediction not yet revealed';
+    });
+  }
+  const existingResult = $('#symmetry-result');
+  if (state.step === 1 && state.ghostComplete && !existingResult) {
+    $('#lesson-body').insertAdjacentHTML('beforeend', '<p class="symmetry-result" id="symmetry-result"><strong>Result:</strong> Structured: 125/125 ghost points land on the infinite lattice. Unstructured: 5/125. Bright points are matches; dim points are misses.</p>');
+  } else if (existingResult && (state.step !== 1 || !state.ghostComplete)) {
+    existingResult.remove();
   }
 }
 
 function finishGhostTurn() {
   state.ghostComplete = true;
   Object.values(views).forEach((view) => view.setGhostProgress(1, true));
-  renderStep();
+  updateSymmetryUI();
   announce('Turn complete. Structured: 125 of 125 match. Unstructured: 5 of 125 match.');
 }
 
@@ -177,7 +186,7 @@ function renderStep() {
   $('#lesson-kicker').textContent = lesson.kicker;
   $('#lesson-title').textContent = lesson.title;
   const result = state.step === 1 && state.ghostComplete
-    ? '<p class="symmetry-result"><strong>Result:</strong> Structured: 125/125 ghost points land on the infinite lattice. Unstructured: 5/125. Bright points are matches; dim points are misses.</p>'
+    ? '<p class="symmetry-result" id="symmetry-result"><strong>Result:</strong> Structured: 125/125 ghost points land on the infinite lattice. Unstructured: 5/125. Bright points are matches; dim points are misses.</p>'
     : '';
   $('#lesson-body').innerHTML = lesson.body + result;
   $('#lesson-try').textContent = lesson.try;
@@ -234,8 +243,8 @@ function renderBasisArithmetic() {
   $('#arithmetic-content').innerHTML = `
     <p class="formula"><span class="cyan">p</span> = B·(i,j,k) <span class="amber">−x:</span> (a,b,c) → (c,−a,−b)</p>
     <div class="basis-equation basis-comparison">
-      <div><strong>Unstructured</strong><span>(3,−1,−1), (0,3,−1), (2,0,2)</span><b>${state.ghostComplete ? '5 / 125 ghost matches' : 'Prediction not yet revealed'}</b></div>
-      <div><strong>Structured</strong><span>(3,1,0), (0,3,1), (−1,0,3)</span><b>${state.ghostComplete ? '125 / 125 ghost matches' : 'Prediction not yet revealed'}</b></div>
+      <div><strong>Unstructured</strong><span>(3,−1,−1), (0,3,−1), (2,0,2)</span><b data-ghost-count="unstructured">${state.ghostComplete ? '5 / 125 ghost matches' : 'Prediction not yet revealed'}</b></div>
+      <div><strong>Structured</strong><span>(3,1,0), (0,3,1), (−1,0,3)</span><b data-ghost-count="structured">${state.ghostComplete ? '125 / 125 ghost matches' : 'Prediction not yet revealed'}</b></div>
       <div><strong>det B = 26</strong><span>Equal fundamental-cell volume and density</span><b>Same display scale</b></div>
     </div>
     <p class="selection-readout">Structured basis: <strong>a, x·a, x²·a</strong> for a = 3 + x in ℤ[x]/(x³ + 1)</p>
@@ -320,6 +329,7 @@ function renderComparison() {
 }
 
 function updateWalkReadout() {
+  if (state.showGhost) return;
   const text = walkReadout(state.time);
   if (text === lastWalkText) return;
   lastWalkText = text;
@@ -397,14 +407,13 @@ function bindControls() {
       if (reducedMotion.matches) finishGhostTurn();
       else {
         Object.values(views).forEach((view) => view.setGhostProgress(0, false));
-        renderStep();
         announce('Turn in progress. Which lattice will land on itself?');
       }
     } else {
       state.ghostComplete = false;
-      renderStep();
       announce('Ghost turn reset. Make a new prediction.');
     }
+    updateSymmetryUI();
     renderWorld(true);
   });
   $('#arithmetic-button').addEventListener('click', () => {
@@ -511,6 +520,8 @@ window.__LATTICE_STATS__ = () => ({
     ghostVisible: view.getStats().ghostVisible,
     ghostProgress: view.getStats().ghostProgress,
     ghostComplete: view.getStats().ghostComplete,
+    walkerVisible: view.getStats().walkerVisible,
+    visibleTrail: view.getStats().visibleTrail,
   }])),
 });
 window.__SCENE_READY__ = true;
@@ -526,7 +537,7 @@ let measuredFps = 0;
 function animate(now) {
   const delta = Math.min((now - previousFrame) / 1000, 0.1);
   previousFrame = now;
-  if (state.playing) {
+  if (state.playing && !state.showGhost) {
     accumulator += delta;
     while (accumulator >= STEP) {
       state.time = (state.time + STEP) % DURATION;

@@ -126,7 +126,23 @@ export class LatticeView {
     this.guides = new THREE.LineSegments(guideGeometry, new THREE.LineBasicMaterial({ color: this.accent, transparent: true, opacity: 0.13, depthWrite: false }));
     this.scene.add(this.guides);
 
-    const origin = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), new THREE.MeshBasicMaterial({ color: 0xe8f2ef }));
+    const ringCanvas = document.createElement('canvas');
+    ringCanvas.width = 64;
+    ringCanvas.height = 64;
+    const ringContext = ringCanvas.getContext('2d');
+    ringContext.strokeStyle = '#ffffff';
+    ringContext.lineWidth = 7;
+    ringContext.beginPath();
+    ringContext.arc(32, 32, 23, 0, Math.PI * 2);
+    ringContext.stroke();
+    const origin = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(ringCanvas),
+      color: this.accent,
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false,
+    }));
+    origin.scale.set(0.34, 0.34, 1);
     this.scene.add(origin);
   }
 
@@ -233,9 +249,6 @@ export class LatticeView {
   setStep(step) {
     this.step = step;
     this.needsRender = true;
-    const walking = step === 1;
-    this.walker.visible = walking;
-    this.trail.forEach((marker) => { marker.visible = walking && marker.visible; });
     this.guides.material.opacity = step === 1 ? 0.15 : 0.09;
   }
 
@@ -306,9 +319,11 @@ export class LatticeView {
     const fraction = walkingTime >= 6 ? 1 : walkingTime - segment;
     const eased = fraction * fraction * (3 - 2 * fraction);
     this.walker.position.lerpVectors(this.walkPath[segment], this.walkPath[segment + 1], eased);
+    const walking = this.step === 1 && !this.ghostGroup.visible;
+    this.walker.visible = walking;
     this.trail.forEach((marker, index) => {
       marker.position.copy(this.walkPath[index + 1]);
-      marker.visible = this.step === 1 && local < 6 && index < segment;
+      marker.visible = walking && local < 6 && index < segment;
     });
   }
 
@@ -353,6 +368,8 @@ export class LatticeView {
       ghostVisible: this.ghostGroup.visible,
       ghostProgress: this.ghostProgress,
       ghostComplete: this.ghostComplete,
+      walkerVisible: this.walker.visible,
+      visibleTrail: this.trail.filter((marker) => marker.visible).length,
     };
   }
 }
