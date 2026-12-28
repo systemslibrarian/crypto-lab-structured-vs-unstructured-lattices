@@ -1,38 +1,49 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
+  <script>
+    // Dark is the only theme. Pin it before first paint.
+    (function () {
+      try {
+        localStorage.setItem('theme', 'dark');
+      } catch (e) {}
+      document.documentElement.setAttribute('data-theme', 'dark');
+    })();
+  </script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d1114">
   <meta name="description" content="Explore the mathematics behind ML-KEM and FrodoKEM through synchronized 3D lattices and interactive arithmetic.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230d1216'/%3E%3Cg fill='%2366ddd4'%3E%3Ccircle cx='18' cy='18' r='4'/%3E%3Ccircle cx='32' cy='18' r='4'/%3E%3Ccircle cx='46' cy='18' r='4'/%3E%3Ccircle cx='18' cy='32' r='4'/%3E%3Ccircle cx='32' cy='32' r='4'/%3E%3Ccircle cx='46' cy='32' r='4'/%3E%3Ccircle cx='18' cy='46' r='4'/%3E%3Ccircle cx='32' cy='46' r='4'/%3E%3Ccircle cx='46' cy='46' r='4'/%3E%3C/g%3E%3C/svg%3E">
-  <title>Structured vs. Unstructured Lattices</title>
+  <title>Structured vs. Unstructured Lattices — crypto-lab</title>
   <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
-  <a class="skip-link" href="#lesson">Skip to the lesson</a>
+  <a class="cl-skip-link" href="#app">Skip to content</a>
+  <header class="cl-topbar" role="banner" aria-label="Crypto Lab">
+    <a class="cl-brand" href="https://crypto-lab.systemslibrarian.dev/" aria-label="Crypto Lab home, systemslibrarian.dev">
+      <span class="cl-badge" aria-hidden="true">CL</span>
+      <span class="cl-brand-text"><span class="cl-title">CRYPTO LAB</span><span class="cl-sub">systemslibrarian.dev</span></span>
+    </a>
+    <nav class="cl-actions" aria-label="Crypto Lab navigation">
+      <a class="cl-btn" href="https://crypto-lab.systemslibrarian.dev/" aria-label="Menu — Crypto Lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg><span>Menu</span></a>
+      <a class="cl-btn" href="https://github.com/systemslibrarian/crypto-lab-structured-vs-unstructured-lattices" target="_blank" rel="noopener" aria-label="View this project on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7 0-.7 0-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0C17.3 5 18.3 5.3 18.3 5.3c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z"/></svg><span>GitHub</span></a>
+    </nav>
+  </header>
   <div class="app-shell">
-    <header class="topbar">
-      <div class="brand-row">
-        <a class="brand" href="https://crypto-lab.systemslibrarian.dev" aria-label="Crypto Lab home">
-          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-          <span>CRYPTO LAB</span>
-        </a>
-        <a class="source-link" href="#sources">Primary sources <i data-lucide="arrow-down-right" aria-hidden="true"></i></a>
+    <header class="cl-hero" role="group" aria-label="Structured vs. Unstructured Lattices introduction">
+      <div class="cl-hero-main">
+        <h1 class="cl-hero-title">Structured vs. Unstructured Lattices</h1>
+        <p class="cl-hero-sub">Module-LWE (ML-KEM) · Plain LWE (FrodoKEM)</p>
+        <p class="cl-hero-desc">Turns two small 3D lattices by 120° to show that one lands back on itself and the other does not, then traces that extra symmetry through the polynomial arithmetic. <a class="inline-link" href="#sources">Primary sources</a></p>
       </div>
-      <div class="title-row" id="top">
-        <div>
-          <p class="overline">AN INTERACTIVE MATHEMATICS EXPLAINER</p>
-          <h1>Structured <span>vs.</span> Unstructured Lattices</h1>
-          <p class="subtitle">Explore the mathematics behind ML-KEM and FrodoKEM.</p>
-        </div>
-        <button class="button button-primary overview-button" id="overview-button" type="button">
-          <i data-lucide="scan" aria-hidden="true"></i><span>Overview</span><kbd>0</kbd>
-        </button>
-      </div>
+      <aside class="cl-hero-why" aria-label="Why it matters">
+        <span class="cl-hero-why-label">WHY IT MATTERS</span>
+        <p class="cl-hero-why-text">ML-KEM’s structure buys small keys and fast arithmetic. FrodoKEM gives those up so its security does not rest on that extra structure. Choosing between them is a real decision in post-quantum migration.</p>
+      </aside>
     </header>
 
-    <main>
+    <main id="app" tabindex="-1">
       <p class="thesis"><span class="thesis-mark" aria-hidden="true">=</span><span><strong>Both are lattices.</strong> The structured example has an extra symmetry: it is closed under multiplication by x. Turn a ghost copy to see it.</span></p>
 
       <nav class="stepper" aria-label="Lesson steps">
@@ -55,6 +66,7 @@
           <div class="view-status"><span class="status-dot" aria-hidden="true"></span><span>Coordinated 3D views</span><span class="status-divider">/</span><span class="muted">125 points each</span></div>
           <div class="toolbar-actions">
             <button class="button button-quiet" id="sync-button" type="button" aria-pressed="true"><i data-lucide="link-2" aria-hidden="true"></i><span>Sync cameras</span></button>
+            <button class="button button-quiet" id="overview-button" type="button"><i data-lucide="scan" aria-hidden="true"></i><span>Overview</span><kbd>0</kbd></button>
             <button class="button button-quiet" id="reset-button" type="button"><i data-lucide="rotate-ccw" aria-hidden="true"></i><span>Reset view</span></button>
           </div>
         </div>
