@@ -5,15 +5,22 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm run reading:check && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node src/math.test.js"
+    "test": "node src/math.test.js",
+    "test:a11y": "playwright test --project=a11y",
+    "test:claims": "playwright test --project=claims",
+    "test:e2e": "playwright test",
+    "reading:write": "node scripts/reading-sync.mjs write",
+    "reading:check": "node scripts/reading-sync.mjs check"
   },
   "dependencies": {
     "lucide": "^1.96.0",
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "vite": "^7.2.2"
   }
 }

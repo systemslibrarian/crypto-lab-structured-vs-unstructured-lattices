@@ -23,3 +23,6 @@ venv/
 .kimix-artifact.json
 .kimix-arti/
 .kimix-private-*
+chat.md
+CRYPTO-LAB-TEMPLATE*.md
+*.local

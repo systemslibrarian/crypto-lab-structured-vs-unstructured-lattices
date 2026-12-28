@@ -1,6 +1,6 @@
 import {
   createIcons, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Calculator,
-  ExternalLink, Info, Link2, Minus, Move3d, MoveUpRight, Pause, Play, Plus,
+  Info, Link2, Minus, Move3d, MoveUpRight, Pause, Play, Plus,
   RefreshCw, RotateCcw, Scan, X,
 } from 'lucide';
 import { LatticeView, walkReadout } from './scene.js';
@@ -12,7 +12,7 @@ import {
 const DURATION = 8;
 const STEP = 1 / 60;
 const GHOST_DURATION = 2000;
-const icons = { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Calculator, ExternalLink, Info, Link2, Minus, Move3d, MoveUpRight, Pause, Play, Plus, RefreshCw, RotateCcw, Scan, X };
+const icons = { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Calculator, Info, Link2, Minus, Move3d, MoveUpRight, Pause, Play, Plus, RefreshCw, RotateCcw, Scan, X };
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -98,7 +98,13 @@ function showToast(message) {
   toast.textContent = message;
   toast.classList.add('is-visible');
   window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 2600);
+  toastTimer = window.setTimeout(() => {
+    toast.classList.remove('is-visible');
+    // Clear the text once the fade is over, so nothing invisible is left to read.
+    const clear = () => { toast.textContent = ''; };
+    if (reducedMotion.matches) clear();
+    else toastTimer = window.setTimeout(clear, 220);
+  }, 2600);
 }
 
 function announce(message) {
@@ -177,10 +183,9 @@ function createViews() {
 
 function renderStep() {
   const lesson = lessons[state.step - 1];
-  $$('.step-tab').forEach((button) => {
+  $$('.exhibit-strip-item').forEach((button) => {
     const active = Number(button.dataset.step) === state.step;
-    button.classList.toggle('is-active', active);
-    if (active) button.setAttribute('aria-current', 'step');
+    if (active) button.setAttribute('aria-current', 'true');
     else button.removeAttribute('aria-current');
   });
   $('#lesson-kicker').textContent = lesson.kicker;
@@ -255,7 +260,7 @@ function renderScalarMatrix() {
   const [selectedRow, selectedColumn] = state.selectedScalar;
   const cells = examples.scalarMatrix.map((row, rowIndex) => row.map((value, columnIndex) => {
     const selected = rowIndex === selectedRow && columnIndex === selectedColumn;
-    return `<button class="scalar-cell ${selected ? 'is-selected' : ''}" type="button" data-scalar="${rowIndex},${columnIndex}" data-focus-id="scalar-${rowIndex}-${columnIndex}" aria-pressed="${selected}" aria-label="Matrix entry A ${rowIndex + 1} ${columnIndex + 1}, value ${value}">${value}<small>A${rowIndex + 1}${columnIndex + 1}</small></button>`;
+    return `<button class="scalar-cell ${selected ? 'is-selected' : ''}" type="button" data-scalar="${rowIndex},${columnIndex}" data-focus-id="scalar-${rowIndex}-${columnIndex}" aria-pressed="${selected}" aria-label="${value} A${rowIndex + 1}${columnIndex + 1}, matrix entry in row ${rowIndex + 1}, column ${columnIndex + 1}">${value} <small>A${rowIndex + 1}${columnIndex + 1}</small></button>`;
   }).join('')).join('');
   const value = examples.scalarMatrix[selectedRow][selectedColumn];
   $('#arithmetic-content').innerHTML = `
@@ -270,13 +275,13 @@ function renderPolynomialExplorer() {
   const matrix = expandPolynomial(polynomial);
   const polynomialCells = examples.polynomials.flatMap((polyRow, rowIndex) => polyRow.map((entry, columnIndex) => {
     const selected = rowIndex === row && columnIndex === column;
-    return `<button class="poly-cell ${selected ? 'is-selected' : ''}" type="button" data-poly="${rowIndex},${columnIndex}" data-focus-id="poly-${rowIndex}-${columnIndex}" aria-pressed="${selected}" aria-label="Expand polynomial P ${rowIndex + 1} ${columnIndex + 1}"><span>P${rowIndex + 1}${columnIndex + 1}(x) ${selected ? '· EXPANDED' : '· TAP TO EXPAND'}</span><strong>${polyToString(entry)}</strong></button>`;
+    return `<button class="poly-cell ${selected ? 'is-selected' : ''}" type="button" data-poly="${rowIndex},${columnIndex}" data-focus-id="poly-${rowIndex}-${columnIndex}" aria-pressed="${selected}"><span>P${rowIndex + 1}${columnIndex + 1}(x) ${selected ? '· EXPANDED' : '· TAP TO EXPAND'}</span> <strong>${polyToString(entry)}</strong></button>`;
   })).join('');
   const picker = polynomial.map((value, index) => `<button type="button" class="${state.selectedCoefficient === index ? 'is-selected' : ''}" data-coefficient="${index}" data-focus-id="coefficient-picker-${index}" aria-pressed="${state.selectedCoefficient === index}">a${['₀', '₁', '₂', '₃'][index]} = ${value}</button>`).join('');
   const matrixCells = matrix.flatMap((matrixRow, rowIndex) => matrixRow.map((cell, columnIndex) => {
     const derived = cell.coefficient === state.selectedCoefficient;
     const label = coefficientLabel(cell.coefficient, cell.sign);
-    return `<button class="scalar-cell ${derived ? 'is-derived' : ''}" type="button" data-coefficient="${cell.coefficient}" data-focus-id="coefficient-matrix-${rowIndex}-${columnIndex}" aria-label="Row ${rowIndex + 1}, column ${columnIndex + 1}: ${label}, value ${cell.value} modulo 17">${cell.value}<small>${label}</small></button>`;
+    return `<button class="scalar-cell ${derived ? 'is-derived' : ''}" type="button" data-coefficient="${cell.coefficient}" data-focus-id="coefficient-matrix-${rowIndex}-${columnIndex}" aria-label="${cell.value} ${label}, row ${rowIndex + 1}, column ${columnIndex + 1}, modulo 17">${cell.value} <small>${label}</small></button>`;
   })).join('');
   const shifted = multiplyByX(polynomial);
   const sourceOrder = [3, 0, 1, 2];
@@ -316,7 +321,7 @@ function renderComparison() {
       </tbody>
     </table></div>
     <p class="size-note">FrodoKEM-976 is the standard non-ephemeral variant in the current Internet-Draft, Table 6. Structure makes ML-KEM-768 substantially smaller; FrodoKEM accepts that cost to avoid relying on extra algebraic structure.</p>
-    <div class="matrix-wrap"><table class="comparison-table tradeoff-table">
+    <div class="matrix-wrap" role="region" aria-label="FrodoKEM and ML-KEM compared" tabindex="0"><table class="comparison-table tradeoff-table">
       <thead><tr><th>COMPARE</th><th>FRODOKEM · PLAIN LWE</th><th>ML-KEM · MODULE-LWE</th></tr></thead>
       <tbody>
         <tr><th>Arithmetic</th><td>General scalar matrix and vector operations</td><td>Polynomial arithmetic organized into module blocks</td></tr>
@@ -378,7 +383,7 @@ function closeDrawer() {
 }
 
 function bindControls() {
-  $$('.step-tab').forEach((button) => button.addEventListener('click', () => setStep(Number(button.dataset.step))));
+  $$('.exhibit-strip-item').forEach((button) => button.addEventListener('click', () => setStep(Number(button.dataset.step))));
   $('#previous-button').addEventListener('click', () => setStep(state.step - 1));
   $('#next-button').addEventListener('click', () => setStep(state.step + 1));
   $('#overview-button').addEventListener('click', overview);

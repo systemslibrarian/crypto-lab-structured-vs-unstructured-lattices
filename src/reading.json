@@ -1,0 +1,64 @@
+[
+  {
+    "label": "What is a lattice, and the ring behind the turn",
+    "citation": "Vadim Lyubashevsky, Chris Peikert and Oded Regev. On Ideal Lattices and Learning with Errors over Rings. Journal of the ACM 60(6), 2013, pp. 1–35.",
+    "doi": "10.1145/2535925",
+    "catalogId": "EP2012-0230",
+    "checkedUtc": "2026-12-18",
+    "note": "Introduces ring-LWE, where the public element is a ring element acting by multiplication; closure under multiplication by x is the extra symmetry that Step 1 draws in three dimensions."
+  },
+  {
+    "label": "Where Module-LWE comes from",
+    "citation": "Adeline Langlois and Damien Stehlé. Worst-case to average-case reductions for module lattices. Designs, Codes and Cryptography 75(3), 2015, pp. 565–599.",
+    "doi": "10.1007/s10623-014-9938-4",
+    "catalogId": "EP2012-0090",
+    "checkedUtc": "2026-12-28",
+    "note": "Studies the Module-LWE problem that Step 3 unpacks. Module lattices sit between general lattices and ideal lattices, and the paper ties the average-case problem to worst-case problems on module lattices, not on all lattices."
+  },
+  {
+    "label": "The plain-LWE choice",
+    "citation": "Joppe Bos, Craig Costello, Leo Ducas, Ilya Mironov, Michael Naehrig, Valeria Nikolaenko, Ananth Raghunathan, and Douglas Stebila. Frodo: Take off the Ring! Practical, Quantum-Secure Key Exchange from LWE. Proceedings of the 2016 ACM SIGSAC Conference on Computer and Communications Security, 2016, pp. 1006–1018.",
+    "doi": "10.1145/2976749.2978425",
+    "catalogId": "EP2016-0659",
+    "checkedUtc": "2026-12-12",
+    "note": "The original unstructured-LWE design behind FrodoKEM; Step 2’s matrix has the same shape, with no polynomial relation between entries."
+  },
+  {
+    "label": "What extra structure has cost elsewhere",
+    "citation": "Martin Albrecht, Shi Bai and Léo Ducas. A Subfield Lattice Attack on Overstretched NTRU Assumptions: Cryptanalysis of Some FHE and Graded Encoding Schemes. Advances in Cryptology – CRYPTO 2016, 2016, pp. 153–178.",
+    "doi": "10.1007/978-3-662-53018-4_6",
+    "catalogId": "EP2016-0127",
+    "checkedUtc": "2026-12-18",
+    "note": "An attack that uses ring structure to break NTRU keys with a very large modulus. It is the kind of risk Step 4’s choice avoids, and it does not apply to ML-KEM; Structure Lens runs it on a toy key."
+  },
+  {
+    "label": "ML-KEM standard",
+    "citation": "National Institute of Standards and Technology (US). Module-Lattice-Based Key-Encapsulation Mechanism Standard. FIPS 203, 2024.",
+    "doi": "10.6028/NIST.FIPS.203",
+    "catalogId": "CL11489",
+    "checkedUtc": "2026-12-21",
+    "note": "The structured scheme in Step 4. Table 3 gives the ML-KEM-768 sizes on this page: 1,184 bytes of encapsulation key and 1,088 bytes of ciphertext."
+  },
+  {
+    "label": "FrodoKEM specification draft",
+    "citation": "Patrick Longa, Joppe W. Bos, Stephan Ehlen and Douglas Stebila. FrodoKEM: key encapsulation from learning with errors. Internet-Draft draft-longa-cfrg-frodokem-04, 5 December 2026. An individual draft with no formal IETF standing.",
+    "doi": null,
+    "catalogId": null,
+    "checkedUtc": "2026-12-28",
+    "officialSource": "https://datatracker.ietf.org/doc/draft-longa-cfrg-frodokem/",
+    "linkLabel": "IETF Datatracker",
+    "noDoiReason": "An Internet-Draft has a stable Datatracker address and no DOI.",
+    "note": "The unstructured scheme in Step 4. Section 9.1, Table 6 gives the FrodoKEM-976 sizes on this page: 15,632 bytes of public key and 15,792 bytes of ciphertext."
+  },
+  {
+    "label": "FrodoKEM as an ISO standard",
+    "citation": "ISO/IEC 18033-2:2006/Amd 2:2026. Information technology — Security techniques — Encryption algorithms — Part 2: Asymmetric ciphers — Amendment 2. Published June 2026.",
+    "doi": null,
+    "catalogId": null,
+    "checkedUtc": "2026-12-28",
+    "officialSource": "https://www.iso.org/standard/86890.html",
+    "linkLabel": "ISO catalogue page",
+    "noDoiReason": "ISO publishes a stable catalogue page and no DOI.",
+    "note": "The publication record behind Step 4’s statement that FrodoKEM is standardized. The amendment’s text is sold by ISO and was not read for this lab; the byte sizes come from the draft above."
+  }
+]
