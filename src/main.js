@@ -542,7 +542,8 @@ let measuredFps = 0;
 function animate(now) {
   const delta = Math.min((now - previousFrame) / 1000, 0.1);
   previousFrame = now;
-  if (state.playing && !state.showGhost) {
+  // The turn holds the Step 1 walk still. Step 3 has its own moving tokens, which keep going.
+  if (state.playing && (!state.showGhost || state.step === 3)) {
     accumulator += delta;
     while (accumulator >= STEP) {
       state.time = (state.time + STEP) % DURATION;

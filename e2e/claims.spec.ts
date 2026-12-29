@@ -164,3 +164,16 @@ test('the page ends with Further reading, Related demos and the verse, in that o
   }
   await expect(page.locator('.related-demos a')).toHaveCount(5);
 });
+
+test('the Step 3 explanation still plays after the Step 1 turn', async ({ page }) => {
+  await boot(page);
+  await page.locator('#symmetry-button').click();
+  await expect(page.locator('#symmetry-result')).toBeVisible();
+  await openStep(page, 3);
+  // Reduced motion starts the page paused, so start the explanation by hand.
+  await page.locator('#play-button').click();
+  await expect(page.locator('#play-button')).toHaveAttribute('aria-pressed', 'true');
+  const token = page.locator('.shift-lane .flow-token').first();
+  const start = await token.evaluate((element) => (element as HTMLElement).style.transform);
+  await expect.poll(() => token.evaluate((element) => (element as HTMLElement).style.transform)).not.toBe(start);
+});
